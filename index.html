@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RoRWA">
+  <meta name="theme-color" content="#090e1a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RoRWA Calculator · Contemade</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg:#080d18; --surf:#0f1724; --brd:#1c2d45; --brd2:#243347;
+  --acc:#c8a84b; --acc2:#a07e2a; --txt:#dce3ef; --mut:#6b7a96;
+  --grn:#2ecc71; --red:#e74c3c; --nvy:#090e1a; --hh:60px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; transition: background .3s, color .3s; }
+body { background: var(--bg); color: var(--txt); font-family: 'IBM Plex Sans', sans-serif; display: flex; flex-direction: column; }
+
+/* Theme selector */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-card {
+  border: 2px solid var(--brd); border-radius: 8px; padding: 14px 12px;
+  cursor: pointer; transition: all .2s; display: flex; flex-direction: column; gap: 8px;
+  background: var(--surf);
+}
+.theme-card:hover { border-color: var(--acc); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.theme-card.active { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(200,168,75,.2); }
+.theme-swatches { display: flex; gap: 5px; }
+.theme-swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,.1); flex-shrink: 0; }
+.theme-name { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--txt); }
+.theme-desc { font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+
+/* ── HEADER ── */
+header { background: var(--nvy); border-bottom: 1px solid var(--brd); height: var(--hh); display: flex; align-items: center; padding: 0 20px; gap: 16px; flex-shrink: 0; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-gem { font-size: 20px; color: var(--acc); }
+.brand-name { font-family: 'Playfair Display', serif; font-size: 16px; letter-spacing: .05em; }
+.brand-sub { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--mut); letter-spacing: .14em; text-transform: uppercase; margin-top: 2px; }
+.save-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--grn); margin-left: 8px; opacity: 0; transition: opacity .4s; vertical-align: middle; }
+.save-dot.visible { opacity: 1; }
+.hdr-home-btn { background: transparent; border: 1px solid var(--acc); color: var(--acc); padding: 6px 12px; cursor: pointer; font-size: 18px; border-radius: 3px; transition: all .2s; line-height: 1; flex-shrink: 0; }
+.hdr-home-btn:hover { background: rgba(200,168,75,.15); }
+.hdr-btns { display: flex; gap: 6px; margin-left: auto; }
+.hdr-btn { background: transparent; border: 1px solid var(--brd2); color: var(--mut); padding: 6px 12px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; border-radius: 2px; transition: all .2s; display: inline-flex; align-items: center; gap: 5px; }
+.hdr-btn:hover { border-color: var(--acc); color: var(--acc); }
+
+/* ── TAB BAR (separate row) ── */
+.tab-bar { background: var(--nvy); border-bottom: 1px solid var(--brd); display: flex; width: 100%; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.tab-bar::-webkit-scrollbar { display: none; }
+.nav-btn { background: transparent; border: none; border-bottom: 3px solid transparent; color: var(--mut); padding: 12px 18px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; transition: all .2s; white-space: nowrap; flex-shrink: 0; }
+.nav-btn:hover { color: var(--txt); background: rgba(255,255,255,.03); }
+.nav-btn.active { color: var(--acc); border-bottom-color: var(--acc); }
+
+/* ── PAGES ── */
+#main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.page { display: none; flex: 1; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+.page.active { display: flex; }
+.page-scroll { max-width: 1080px; width: 100%; margin: 0 auto; padding: 22px 20px; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--brd); gap: 12px; flex-wrap: wrap; }
+.page-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 400; }
+.page-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--mut); letter-spacing: .06em; margin-top: 4px; }
+
+/* calcolo page: no overflow so it fills exactly */
+#page-calcolo { overflow: hidden; }
+#page-calcolo .desk-layout { flex: 1; display: flex; flex-direction: column; min-height: 0; max-width: 1080px; width: 100%; margin: 0 auto; padding: 14px 20px; }
+#page-calcolo .calc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--brd); flex-shrink: 0; gap: 12px; }
+#page-calcolo .calc-table-wrap { flex: 1; overflow-y: auto; border: 1px solid var(--brd); border-radius: 4px; }
+
+/* ── BUTTONS ── */
+.btn-gold { background: var(--acc); color: #000; border: none; padding: 9px 20px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-radius: 2px; transition: background .2s; white-space: nowrap; }
+.btn-gold:hover { background: var(--acc2); }
+.btn-outline { background: transparent; border: 1px solid var(--brd2); color: var(--mut); padding: 6px 14px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 11px; border-radius: 2px; transition: all .2s; }
+.btn-outline:hover { border-color: var(--acc); color: var(--acc); }
+.btn-save { background: transparent; border: 1px solid var(--acc); color: var(--acc); padding: 6px 14px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 11px; border-radius: 2px; transition: all .2s; }
+.btn-save:hover { background: rgba(200,168,75,.12); }
+.btn-del { background: transparent; border: 1px solid rgba(231,76,60,.4); color: var(--red); padding: 6px 14px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 11px; border-radius: 2px; transition: all .2s; }
+.btn-del:hover { background: rgba(231,76,60,.1); }
+.btn-arrow { background: transparent; border: 1px solid var(--brd2); color: var(--mut); padding: 3px 8px; cursor: pointer; font-size: 12px; border-radius: 2px; line-height: 1; transition: all .2s; }
+.btn-arrow:hover { border-color: var(--acc); color: var(--acc); }
+.btn-arrow:disabled { opacity: .2; cursor: default; pointer-events: none; }
+
+/* ── BADGES ── */
+.badge { padding: 3px 10px; border-radius: 2px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.badge-r { background: rgba(46,204,113,.12); color: var(--grn); border: 1px solid rgba(46,204,113,.25); }
+.badge-o { background: rgba(200,168,75,.12); color: var(--acc); border: 1px solid rgba(200,168,75,.25); }
+.sign-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid; border-radius: 2px; font-weight: 700; font-size: 15px; font-family: 'IBM Plex Mono', monospace; }
+.sign-p { color: var(--grn); border-color: var(--grn); }
+.sign-n { color: var(--red); border-color: var(--red); }
+
+/* ── ITEMS CARDS ── */
+.item-list { display: flex; flex-direction: column; gap: 8px; }
+.item-card { background: var(--surf); border: 1px solid var(--brd); border-radius: 6px; overflow: hidden; transition: border-color .2s; }
+.item-card:hover { border-color: var(--brd2); }
+.item-card.editing { border-color: var(--acc); }
+.item-card.drag-over { border-top: 2px solid var(--acc); }
+.item-card.dragging { opacity: .35; }
+.card-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--brd); background: rgba(255,255,255,.015); }
+.card-handle { cursor: grab; color: var(--brd2); font-size: 16px; user-select: none; flex-shrink: 0; transition: color .15s; }
+.card-handle:hover { color: var(--acc); }
+.card-name { font-weight: 600; font-size: 15px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-arrows { display: flex; gap: 4px; flex-shrink: 0; }
+.card-bot { padding: 10px 14px; }
+/* view row */
+.card-view { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.card-view-btns { margin-left: auto; display: flex; gap: 6px; }
+/* edit rows */
+.card-edit { display: none; flex-direction: column; gap: 8px; }
+.item-card.editing .card-view { display: none; }
+.item-card.editing .card-edit { display: flex; }
+.item-card.editing .card-arrows { display: none; }
+.edit-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.edit-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); min-width: 50px; }
+.edit-btns { margin-left: auto; display: flex; gap: 6px; }
+.edit-input { background: var(--nvy); border: 1px solid var(--brd2); color: var(--txt); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; padding: 6px 10px; border-radius: 2px; outline: none; flex: 1; min-width: 120px; transition: border-color .2s; }
+.edit-input:focus { border-color: var(--acc); }
+.seg { display: flex; gap: 4px; }
+.seg-btn { background: transparent; border: 1px solid var(--brd2); color: var(--mut); padding: 5px 12px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 10px; border-radius: 2px; transition: all .15s; white-space: nowrap; }
+.seg-btn.sel-type { background: var(--acc); color: #000; border-color: var(--acc); font-weight: 700; }
+.seg-btn.sel-pos  { background: var(--grn); color: #000; border-color: var(--grn); font-weight: 700; }
+.seg-btn.sel-neg  { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+
+/* ── SETTINGS ── */
+.settings-grid { display: flex; flex-direction: column; gap: 8px; }
+.setting-card {
+  background: var(--surf); border: 1px solid var(--brd); border-radius: 6px; overflow: visible;
+}
+.setting-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+}
+.setting-label {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--mut); flex: 1; white-space: nowrap;
+}
+.setting-val {
+  font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 400;
+  color: var(--acc); line-height: 1; flex-shrink: 0;
+}
+.setting-val span { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--mut); margin-left: 2px; }
+.setting-num-box {
+  display: flex; align-items: center; gap: 3px;
+  background: var(--nvy); border: 1.5px solid var(--brd2); border-radius: 4px;
+  padding: 0 6px 0 0; flex-shrink: 0; transition: border-color .2s;
+}
+.setting-num-box:focus-within { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(200,168,75,.2); }
+.num-input {
+  background: transparent; border: none; color: var(--txt);
+  padding: 7px 4px 7px 10px; border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 16px;
+  width: 72px; outline: none; text-align: right;
+}
+.num-input-unit { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--mut); }
+.setting-slider-btn {
+  background: transparent; border: 1px solid var(--brd2); color: var(--mut);
+  width: 32px; height: 32px; border-radius: 4px; cursor: pointer;
+  font-size: 14px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all .2s;
+}
+.setting-slider-btn:hover, .setting-slider-btn.open { border-color: var(--acc); color: var(--acc); background: rgba(200,168,75,.08); }
+.setting-slider-panel {
+  overflow: hidden; max-height: 0;
+  transition: max-height .25s ease, padding .25s ease;
+  padding: 0 16px;
+}
+.setting-slider-panel.open { max-height: 48px; padding: 0 16px 12px; }
+.setting-slider-panel input[type=range] {
+  width: 100%; margin: 0; height: 4px;
+  accent-color: var(--acc); cursor: pointer; display: block;
+}
+
+/* ── RORWA BOX ── */
+.rorwa-box { background: var(--surf); border: 1px solid var(--brd); border-radius: 4px; padding: 10px 18px; text-align: right; min-width: 140px; flex-shrink: 0; }
+.rorwa-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--mut); margin-bottom: 3px; }
+.rorwa-val { font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 700; }
+
+/* ── CALC / RIEP TABLES ── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead { background: var(--nvy); }
+.data-table thead th { padding: 10px 14px; text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); font-weight: 600; border-bottom: 1px solid var(--brd); white-space: nowrap; }
+.data-table thead th.r { text-align: right; }
+.data-table thead th.c { text-align: center; }
+.data-table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--brd); vertical-align: middle; font-size: 13px; }
+.data-table tbody td.r { text-align: right; }
+.data-table tbody td.c { text-align: center; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:nth-child(even) { background: rgba(255,255,255,.012); }
+.data-table tfoot tr { background: var(--nvy); border-top: 2px solid var(--acc); }
+.data-table tfoot td { padding: 11px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); border-bottom: none; }
+.data-table tfoot td.total-val { text-align: right; font-size: 16px; font-weight: 700; }
+.num-pos { color: var(--grn); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+.num-neg { color: var(--red); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+.num-neu { color: var(--mut); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+
+/* rate cell (with slider) */
+.rate-cell { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.rate-slider { width: 60px; flex-shrink: 0; margin: 0; height: 2px; accent-color: var(--acc); cursor: pointer; opacity: .6; }
+.rate-slider:hover { opacity: 1; }
+.rate-num {
+  background: var(--surf);
+  border: 1px solid var(--acc);
+  color: var(--txt);
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  width: 80px;
+  outline: none;
+  text-align: right;
+  transition: border-color .2s, box-shadow .2s;
+}
+.rate-num:focus { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(200,168,75,.2); }
+.rate-pct { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--mut); }
+
+/* ── HOME PAGE ── */
+.page-back-home { background: transparent; border: 1px solid var(--brd2); color: var(--mut); padding: 5px 12px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; border-radius: 3px; transition: all .2s; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.page-back-home:hover { border-color: var(--acc); color: var(--acc); }
+.home-card {
+  background: var(--surf); border: 1px solid var(--brd); border-radius: 8px;
+  padding: 20px 16px; cursor: pointer; transition: all .2s; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-decoration: none; color: var(--txt);
+}
+.home-card:hover { border-color: var(--acc); background: rgba(200,168,75,.06); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.home-card-icon { font-size: 28px; line-height: 1; }
+.home-card-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+.home-card-title { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 400; }
+.home-section-title { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--mut); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--brd); }
+/* Snapshot cards */
+.snap-list { display: flex; flex-direction: column; gap: 8px; }
+.snap-card {
+  background: var(--surf); border: 1px solid var(--brd); border-radius: 6px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; transition: border-color .2s;
+}
+.snap-card:hover { border-color: var(--brd2); }
+.snap-date { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .1em; color: var(--acc); background: rgba(200,168,75,.1); border: 1px solid rgba(200,168,75,.25); border-radius: 3px; padding: 3px 8px; flex-shrink: 0; }
+.snap-name { font-size: 14px; font-weight: 600; flex: 1; }
+.snap-meta { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--mut); }
+.snap-rorwa { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.snap-actions { display: flex; gap: 6px; flex-shrink: 0; }
+/* Save snapshot modal */
+.snap-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.78); backdrop-filter: blur(5px); z-index: 500; align-items: center; justify-content: center; }
+.snap-modal-overlay.open { display: flex; }
+.snap-modal { background: var(--surf); border: 1px solid var(--brd2); border-radius: 6px; padding: 28px; width: 420px; max-width: 92vw; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.snap-modal-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 400; margin-bottom: 20px; }
+.snap-input { width: 100%; background: var(--nvy); border: 1px solid var(--brd2); color: var(--txt); padding: 10px 14px; border-radius: 3px; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; outline: none; transition: border-color .2s; margin-bottom: 12px; }
+.snap-input:focus { border-color: var(--acc); }
+.snap-modal-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.wf-view-sel { display:flex; gap:6px; }
+.wf-vbtn {
+  background: transparent; border: 1px solid var(--brd2); color: var(--mut);
+  width: 36px; height: 36px; border-radius: 4px; cursor: pointer;
+  font-size: 18px; line-height: 1; transition: all .2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.wf-vbtn:hover { border-color: var(--acc); color: var(--acc); }
+.wf-vbtn.active { background: var(--acc); color: #000; border-color: var(--acc); font-weight: 700; }
+#wf-container { position: relative; }
+.wf-svg { display: block; width: 100%; }
+.wf-bar { cursor: default; }
+.wf-label-name { font-family: 'IBM Plex Mono', monospace; font-size: 11px; fill: var(--mut); }
+.wf-label-val  { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; }
+.wf-axis line  { stroke: var(--brd); stroke-width: 1; }
+.wf-axis text  { font-family: 'IBM Plex Mono', monospace; font-size: 10px; fill: var(--mut); }
+.wf-zero-line  { stroke: var(--brd2); stroke-width: 1; stroke-dasharray: 4 3; }
+.wf-connector  { stroke: var(--brd2); stroke-width: 1; stroke-dasharray: 3 3; }
+.wf-tooltip {
+  position: absolute; pointer-events: none; display: none;
+  background: var(--nvy); border: 1px solid var(--brd2); border-radius: 4px;
+  padding: 8px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  color: var(--txt); white-space: nowrap; z-index: 10;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+
+/* ── MOBILE CALC ── */
+.mob-layout { display: none; flex-direction: column; flex: 1; min-height: 0; }
+.mob-rorwa { background: var(--nvy); border-bottom: 1px solid var(--brd); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+.mob-rorwa-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.mob-rorwa-val { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 700; }
+.mob-cards { flex: 1; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+
+/* card = one compact row per item */
+.mob-card { background: var(--surf); border: 1px solid var(--brd); border-radius: 6px; overflow: visible; }
+
+/* top row: name + badges */
+.mob-card-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px 0; }
+.mob-card-name { font-size: 14px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* data row: rate-input | ann | rwa | pat | slider-btn */
+.mob-data-row { display: flex; align-items: center; gap: 6px; padding: 8px 12px 9px; }
+
+/* rate input box */
+.mob-rate-box { display: flex; align-items: center; gap: 3px; background: var(--nvy); border: 2px solid var(--acc); border-radius: 4px; padding: 0 6px 0 0; }
+.mob-rate-num { background: transparent; border: none; color: var(--txt); padding: 7px 4px 7px 8px; font-family: 'IBM Plex Mono', monospace; font-size: 20px; width: 72px; outline: none; text-align: right; font-weight: 700; }
+.mob-rate-num:focus { box-shadow: none; }
+.mob-rate-box:focus-within { box-shadow: 0 0 0 3px rgba(200,168,75,.25); }
+.mob-rate-pct { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--mut); }
+
+/* metric chips */
+.mob-chip { background: var(--nvy); border-radius: 4px; padding: 5px 8px; display: flex; flex-direction: column; align-items: flex-end; flex: 1; min-width: 0; }
+.mob-chip-label { font-family: 'IBM Plex Mono', monospace; font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.mob-chip-val { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+
+/* slider toggle button */
+.mob-slider-btn { background: transparent; border: 1px solid var(--brd2); color: var(--mut); width: 30px; height: 30px; border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .2s; }
+.mob-slider-btn:hover, .mob-slider-btn.open { border-color: var(--acc); color: var(--acc); background: rgba(200,168,75,.08); }
+
+/* expandable slider panel */
+.mob-slider-panel { overflow: hidden; max-height: 0; transition: max-height .25s ease, padding .25s ease; padding: 0 12px; }
+.mob-slider-panel.open { max-height: 44px; padding: 0 12px 10px; }
+.mob-slider-panel input[type=range] { width: 100%; margin: 0; height: 4px; accent-color: var(--acc); cursor: pointer; display: block; }
+
+/* annualized highlight for One-Off (shown in chip, accent color) */
+.mob-chip-val.ann-oneoff { color: var(--acc); }
+
+/* ── ABOUT ── */
+.about-wrap { max-width: 460px; margin: 50px auto; padding: 0 20px; text-align: center; }
+.about-gem { font-size: 44px; color: var(--acc); margin-bottom: 14px; }
+.about-name { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; letter-spacing: .06em; }
+.about-tag { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--mut); margin-top: 5px; }
+.about-hr { border: none; border-top: 1px solid var(--brd); margin: 28px 0; }
+.about-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--brd); }
+.about-row:last-of-type { border-bottom: none; }
+.about-key { font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.about-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--acc); }
+.about-copy { font-family: 'IBM Plex Mono', monospace; font-size: 8px; color: var(--brd2); letter-spacing: .12em; text-transform: uppercase; margin-top: 36px; }
+
+/* ── NOTIFICATION ── */
+.notif { position: fixed; top: 68px; right: 16px; z-index: 9999; padding: 9px 16px; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.5); opacity: 0; transform: translateY(-5px); transition: all .25s; pointer-events: none; }
+.notif.show { opacity: 1; transform: translateY(0); }
+.notif.ok { background: #0a3d2e; border: 1px solid var(--grn); }
+.notif.er { background: #3d0a0a; border: 1px solid var(--red); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .brand-sub { display: none; }
+  .brand-name { font-size: 13px; }
+  .hdr-btn { padding: 5px 9px; font-size: 9px; }
+  .nav-btn { padding: 10px 12px; font-size: 10px; letter-spacing: .06em; }
+  #page-calcolo .desk-layout { display: none; }
+  #page-calcolo .mob-layout { display: flex; }
+  .about-wrap { margin: 28px auto; }
+  .about-name { font-size: 26px; }
+}
+@media (min-width: 641px) {
+  #page-calcolo .mob-layout { display: none; }
+}
+</style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RoRWA">
+  <meta name="theme-color" content="#090e1a">
+</head>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () =>
+      navigator.serviceWorker.register('./sw.js', {scope: './'})
+        .then(r => console.log('SW ok:', r.scope))
+        .catch(e => console.warn('SW fail:', e))
+    );
+  }
+</script>
+<body>
+
+<div class="notif" id="notif"></div>
+
+<header>
+  <div class="brand">
+    <div class="brand-gem">◆</div>
+    <div>
+      <div class="brand-name">RoRWA Calculator <span class="save-dot" id="save-dot"></span></div>
+      <div class="brand-sub">Contemade · Analytics</div>
+    </div>
+  </div>
+  <button class="hdr-home-btn" onclick="goTo('home')" title="Home">⌂</button>
+  <div class="hdr-btns">
+    <button class="hdr-btn" onclick="doExport()">↑ Export</button>
+    <label class="hdr-btn" style="cursor:pointer">↓ Import
+      <input type="file" accept=".json" onchange="doImport(event)" style="display:none">
+    </label>
+  </div>
+</header>
+<div class="tab-bar" id="nav"></div>
+
+<main id="main">
+
+  <!-- HOME -->
+  <div class="page" id="page-home">
+    <div class="page-scroll" style="max-width:860px">
+      <div style="margin-bottom:28px;padding-bottom:16px;border-bottom:1px solid var(--brd)">
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:400;margin-bottom:4px">RoRWA Calculator</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--mut);letter-spacing:.1em">Contemade · Investment Banking Analytics</div>
+      </div>
+
+      <div class="home-section-title">Navigate</div>
+      <div class="home-grid" id="home-nav-grid"></div>
+
+      <div class="home-section-title" style="margin-top:8px">Data</div>
+      <div class="home-grid" style="margin-bottom:0">
+        <div class="home-card" onclick="openSnapModal()">
+          <div class="home-card-icon">💾</div>
+          <div class="home-card-title">Save Config</div>
+          <div class="home-card-label">Save current state</div>
+        </div>
+        <div class="home-card" onclick="toggleSnapList()">
+          <div class="home-card-icon">📂</div>
+          <div class="home-card-title">Load Config</div>
+          <div class="home-card-label">Restore saved state</div>
+        </div>
+        <div class="home-card" onclick="resetAll()" style="border-color:rgba(231,76,60,.3)">
+          <div class="home-card-icon" style="color:var(--red)">⊗</div>
+          <div class="home-card-title" style="color:var(--red)">Reset All</div>
+          <div class="home-card-label">Clear all data</div>
+        </div>
+      </div>
+
+      <!-- Saved configs panel — hidden by default -->
+      <div id="snap-panel" style="display:none;margin-top:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)">Saved Configurations</div>
+          <button class="btn-outline" style="font-size:9px;padding:4px 10px" onclick="toggleSnapList()">✕ Close</button>
+        </div>
+        <div class="snap-list" id="snap-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE SNAPSHOT MODAL -->
+  <div class="snap-modal-overlay" id="snap-modal">
+    <div class="snap-modal">
+      <div class="snap-modal-title">Save Configuration</div>
+      <input class="snap-input" id="snap-name-inp" placeholder="Configuration name (e.g. Base Case Q1)" maxlength="60">
+      <input class="snap-input" id="snap-date-inp" placeholder="Date YYYYMM (e.g. 202506)" maxlength="6" pattern="\d{6}">
+      <div class="snap-modal-row">
+        <button class="btn-outline" onclick="closeSnapModal()">Cancel</button>
+        <button class="btn-gold" onclick="saveSnapshot()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEMS -->
+  <div class="page" id="page-items">
+    <div class="page-scroll">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Item Management</div>
+          <div class="page-sub">≡ drag · ▲▼ move · ✏ inline edit · autosave</div>
+        </div>
+        <button class="btn-gold" onclick="addItem()">+ New Item</button>
+      </div>
+      <div class="item-list" id="item-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="page-scroll">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Settings</div>
+          <div class="page-sub">Global parameters · autosave</div>
+        </div>
+      </div>
+      <div class="settings-grid">
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">Transformation Ratio</span>
+            <div class="setting-val" id="dv-tr">80<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-tr" min="0" max="100" step="1" value="80" oninput="setSetting('tr',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('tr')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-tr">
+            <input type="range" id="sl-tr" min="0" max="100" step="1" value="80" oninput="setSetting('tr',this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">Tax Rate</span>
+            <div class="setting-val" id="dv-tax">39<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-tax" min="0" max="100" step="1" value="39" oninput="setSetting('tax',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('tax')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-tax">
+            <input type="range" id="sl-tax" min="0" max="100" step="1" value="39" oninput="setSetting('tax',this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">Target Capital</span>
+            <div class="setting-val" id="dv-cap">12<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-cap" min="0" max="100" step="1" value="12" oninput="setSetting('cap',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('cap')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-cap">
+            <input type="range" id="sl-cap" min="0" max="100" step="1" value="12" oninput="setSetting('cap',this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">WAL</span>
+            <div class="setting-val" id="dv-wal">2.40<span>anni</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-wal" min="0.01" max="360" step="0.01" value="2.40" oninput="setWal(this.value)">
+              <span class="num-input-unit" id="wal-unit-lbl">yrs</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('wal')" title="Slider">⇔</button>
+            <button class="setting-slider-btn" id="wal-toggle-btn" onclick="toggleWalUnit()" title="Toggle unit" style="margin-left:2px;font-size:11px;width:36px;letter-spacing:0">yrs</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-wal">
+            <input type="range" id="sl-wal" min="0.10" max="30" step="0.01" value="2.40" oninput="setWalSlider(this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">Rate Max (slider)</span>
+            <div class="setting-val" id="dv-maxr">15<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-maxr" min="1" max="50" step="1" value="15" oninput="setSetting('maxr',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('maxr')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-maxr">
+            <input type="range" id="sl-maxr" min="1" max="50" step="1" value="15" oninput="setSetting('maxr',this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">RoRWA Trigger</span>
+            <div class="setting-val" id="dv-trigger">0<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-trigger" min="-50" max="50" step="0.1" value="0" oninput="setSetting('trigger',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('trigger')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-trigger">
+            <input type="range" id="sl-trigger" min="-50" max="50" step="0.1" value="0" oninput="setSetting('trigger',this.value)">
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <span class="setting-label">RoRWA Target</span>
+            <div class="setting-val" id="dv-target">0<span>%</span></div>
+            <div class="setting-num-box">
+              <input type="number" class="num-input" id="ni-target" min="-50" max="50" step="0.1" value="0" oninput="setSetting('target',this.value)">
+              <span class="num-input-unit">%</span>
+            </div>
+            <button class="setting-slider-btn" onclick="toggleSet('target')" title="Slider">⇔</button>
+          </div>
+          <div class="setting-slider-panel" id="sp-target">
+            <input type="range" id="sl-target" min="-50" max="50" step="0.1" value="0" oninput="setSetting('target',this.value)">
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:24px">
+        <div class="home-section-title" style="margin-bottom:12px">Appearance</div>
+        <div class="theme-grid" id="theme-grid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CALCOLO (con slider) -->
+  <div class="page" id="page-calcolo">
+    <!-- Desktop -->
+    <div class="desk-layout">
+      <div class="calc-header">
+        <div>
+          <div class="page-title">RoRWA Calculator</div>
+          <div class="page-sub">Slider · real-time update</div>
+        </div>
+        <div class="rorwa-box">
+          <div class="rorwa-label">RoRWA</div>
+          <div class="rorwa-val" id="rv-calc">—</div>
+        </div>
+      </div>
+      <div class="calc-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Description</th><th>Type</th><th class="c">Sign</th><th class="c">WAL</th>
+              <th>Input Rate</th><th class="r">Nom</th><th class="r">RWA adj</th><th class="r">TAX adj</th>
+            </tr>
+          </thead>
+          <tbody id="calc-body"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7" style="text-align:right;padding-right:12px">RoRWA &nbsp;(Σ PAT)</td>
+              <td class="total-val" id="rv-calc-foot">—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    <!-- Mobile -->
+    <div class="mob-layout">
+      <div class="mob-rorwa">
+        <div class="mob-rorwa-label">RoRWA (Σ PAT)</div>
+        <div class="mob-rorwa-val" id="rv-mob">—</div>
+      </div>
+      <div class="mob-cards" id="mob-cards"></div>
+    </div>
+  </div>
+
+  <!-- WATERFALL -->
+  <div class="page" id="page-waterfall">
+    <div class="page-scroll">
+      <div class="page-header" style="flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="page-title">RoRWA Waterfall</div>
+          <div class="page-sub" id="wf-sub">View 1 · Cumulative RWA adj · final TAX adj</div>
+        </div>
+        <div class="wf-view-sel">
+          <button class="wf-vbtn active" onclick="setWfView(1)" title="RoRWA Waterfall">①</button>
+          <button class="wf-vbtn" onclick="setWfView(2)" title="Nom → TAX adj → RWA adj → RoRWA">②</button>
+        </div>
+      </div>
+      <div id="wf-container"  style="width:100%"></div>
+      <div id="wf-container2" style="width:100%;display:none"></div>
+    </div>
+  </div>
+
+  <!-- SENSITIVITY -->
+  <div class="page" id="page-sensitivity">
+    <div class="page-scroll">
+      <div class="page-header">
+        <div>
+          <div class="page-title">WAL Sensitivity</div>
+          <div class="page-sub">RoRWA vs WAL · thresholds for Trigger and Target</div>
+        </div>
+      </div>
+      <div id="sens-container" style="width:100%;margin-bottom:16px"></div>
+      <div id="sens-table" style="border:1px solid var(--brd);border-radius:4px;overflow:hidden"></div>
+    </div>
+  </div>
+
+  <!-- DELTA -->
+  <div class="page" id="page-delta">
+    <div class="page-scroll">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Rate Delta Analysis</div>
+          <div class="page-sub">Input rate change per item to reach RoRWA Trigger or Target</div>
+        </div>
+        <div class="rorwa-box" style="margin-top:0">
+          <div class="rorwa-label">Current RoRWA</div>
+          <div class="rorwa-val" id="delta-rorwa-display">—</div>
+        </div>
+      </div>
+      <div id="delta-table"></div>
+    </div>
+  </div>
+
+    <!-- INFO -->
+  <div class="page" id="page-about">
+    <div class="page-scroll">
+      <div class="about-wrap">
+        <div class="about-gem">◆</div>
+        <div class="about-name">Contemade</div>
+        <div class="about-tag">Investment Banking Analytics</div>
+        <hr class="about-hr">
+        <div class="about-row"><span class="about-key">Application</span><span class="about-val">RoRWA Calculator</span></div>
+        <div class="about-row"><span class="about-key">Version</span><span class="about-val">4.0.0</span></div>
+        <div class="about-row"><span class="about-key">Release date</span><span class="about-val">May 2026</span></div>
+        <div class="about-row"><span class="about-key">Model</span><span class="about-val">Return on RWA</span></div>
+        <div class="about-row"><span class="about-key">Platform</span><span class="about-val">Web · Mobile</span></div>
+        <div class="about-row"><span class="about-key">Savetaggio</span><span class="about-val">Automatic (local)</span></div>
+        <div class="about-copy">© 2026 Contemade · All rights reserved</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════
+const PAGES = [
+  { id: 'calcolo',   label: 'Calculator' },
+  { id: 'items',     label: 'Items' },
+  { id: 'settings',  label: 'Settings' },
+  { id: 'waterfall', label: 'Waterfall' },
+  { id: 'sensitivity', label: 'Sensitivity' },
+  { id: 'delta',     label: 'Delta' },
+  { id: 'about',     label: 'Info' },
+];
+// NAV_PAGES excludes home (home is accessed via header button)
+const NAV_PAGES = PAGES;
+
+const DEFAULTS = [
+  { d:'Nominal Interest',     t:'Recurring', s:'+', r:0 },
+  { d:'Fees Paid',            t:'One-Off',   s:'−', r:0 },
+  { d:'Fees Received',        t:'One-Off',   s:'+', r:0 },
+  { d:'ITR',                  t:'Recurring', s:'−', r:0 },
+  { d:'LS',                   t:'Recurring', s:'−', r:0 },
+  { d:'OPEX',                 t:'Recurring', s:'−', r:0 },
+  { d:'LLP',                  t:'Recurring', s:'−', r:0 },
+];
+
+const LS_KEY = 'rorwa_v8';
+const SNAP_KEY = 'rorwa_snapshots';
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let cfg = { tr: 80, tax: 39, cap: 12, wal: 2.40, maxr: 15, trigger: 0, target: 0 };
+let items = [];
+let nextId = 1;
+let currentPage = 'items';
+let dragSrcIdx = null;
+let dotTimer = null;
+let notifTimer = null;
+let walUnit = 'years'; // 'years' or 'months'
+
+// ══════════════════════════════════════════════
+// NAVIGATION — built from PAGES array
+// ══════════════════════════════════════════════
+(function buildNav() {
+  const nav = document.getElementById('nav');
+  PAGES.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.dataset.page = p.id;
+    btn.textContent = p.label;
+    btn.addEventListener('click', () => goTo(p.id));
+    nav.appendChild(btn);
+  });
+})();
+
+function goTo(pageId) {
+  currentPage = pageId;
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === pageId);
+  });
+  document.querySelectorAll('.page').forEach(pg => {
+    pg.classList.toggle('active', pg.id === 'page-' + pageId);
+  });
+  // Inject ⌂ Home button into page-header of non-home pages
+  if (pageId !== 'home') {
+    const activePg = document.getElementById('page-' + pageId);
+    if (activePg) {
+      const ph = activePg.querySelector('.page-header');
+      if (ph && !ph.querySelector('.page-back-home')) {
+        const btn = document.createElement('button');
+        btn.className = 'page-back-home';
+        btn.innerHTML = '⌂ Home';
+        btn.onclick = () => goTo('home');
+        ph.appendChild(btn);
+      }
+    }
+  }
+  // render on demand
+  if (pageId === 'home')        renderHome();
+  if (pageId === 'calcolo')     renderCalc();
+  if (pageId === 'settings')    renderThemeGrid();
+  if (pageId === 'sensitivity') { setTimeout(renderSensitivity, 80); setTimeout(renderSensitivity, 300); }
+  if (pageId === 'delta')       renderDelta();
+  if (pageId === 'waterfall') {
+    renderWaterfall();
+    setTimeout(() => { renderWaterfall(); renderRwaPat(); }, 80);
+    setTimeout(() => { renderWaterfall(); renderRwaPat(); }, 300);
+  }
+}
+
+// ══════════════════════════════════════════════
+// AUTOSAVE
+// ══════════════════════════════════════════════
+function save() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ cfg, items }));
+    const dot = document.getElementById('save-dot');
+    dot.classList.add('visible');
+    clearTimeout(dotTimer);
+    dotTimer = setTimeout(() => dot.classList.remove('visible'), 1200);
+  } catch (e) {}
+}
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data.cfg)   Object.assign(cfg, data.cfg);
+    if (data.items && data.items.length) {
+      items = data.items.map(x => ({
+        id: x.id || nextId++,
+        d:  x.d  || '',
+        t:  x.t  || 'Recurring',
+        s:  x.s  || '+',
+        r:  x.r  != null ? x.r : 0,
+      }));
+      nextId = Math.max(0, ...items.map(x => x.id)) + 1;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+// ══════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════
+function setSetting(key, rawVal) {
+  const v = key === 'wal'
+    ? parseFloat(parseFloat(rawVal).toFixed(2))
+    : (parseFloat(rawVal) || 0);
+  if (isNaN(v)) return;
+  cfg[key] = v;
+
+  const sl = document.getElementById('sl-'  + key);
+  const ni = document.getElementById('ni-'  + key);
+  const dv = document.getElementById('dv-'  + key);
+  if (sl && +sl.value !== v) sl.value = v;
+  if (ni && +ni.value !== v) ni.value = v;
+  if (dv) {
+    const unit = key === 'wal' ? 'years' : '%';
+    dv.innerHTML = (key === 'wal' ? v.toFixed(2) : v) + '<span> ' + unit + '</span>';
+  }
+  if (key === 'maxr') {
+    document.querySelectorAll('.rate-slider').forEach(el => el.max = v);
+  }
+  save();
+  if (currentPage === 'calcolo')   renderCalc();
+  if (currentPage === 'waterfall') renderWaterfall();
+}
+
+function applyAllSettings() {
+  Object.keys(cfg).forEach(k => setSetting(k, cfg[k]));
+  // also sync WAL display in current unit
+  syncWalDisplay();
+}
+
+// ── WAL UNIT TOGGLE ──
+function toggleWalUnit() {
+  walUnit = walUnit === 'years' ? 'months' : 'years';
+  const btn  = document.getElementById('wal-toggle-btn');
+  const lbl  = document.getElementById('wal-unit-lbl');
+  const ni   = document.getElementById('ni-wal');
+  const sl   = document.getElementById('sl-wal');
+  if (btn) btn.textContent = walUnit === 'years' ? 'yrs' : 'mths';
+  if (lbl) lbl.textContent = walUnit === 'years' ? 'yrs' : 'mths';
+  // update displayed value in new unit
+  if (walUnit === 'months') {
+    const mesi = parseFloat((cfg.wal * 12).toFixed(1));
+    if (ni) { ni.min = 0.1; ni.max = 360; ni.step = 0.1; ni.value = mesi; }
+    if (sl) { sl.min = 0.1; sl.max = 360; sl.step = 0.1; sl.value = mesi; }
+  } else {
+    if (ni) { ni.min = 0.01; ni.max = 30; ni.step = 0.01; ni.value = cfg.wal; }
+    if (sl) { sl.min = 0.10; sl.max = 30;  sl.step = 0.01; sl.value = cfg.wal; }
+  }
+  syncWalDisplay();
+}
+
+function setWal(raw) {
+  // raw is in current walUnit
+  let anni = parseFloat(raw) || 0;
+  if (walUnit === 'months') anni = anni / 12;
+  anni = parseFloat(anni.toFixed(4));
+  if (anni < 0.001) anni = 0.001;
+  cfg.wal = anni;
+  // sync slider (always in current unit)
+  const sl = document.getElementById('sl-wal');
+  const displayVal = walUnit === 'months' ? parseFloat((anni * 12).toFixed(1)) : anni;
+  if (sl && +sl.value !== displayVal) sl.value = displayVal;
+  syncWalDisplay();
+  save();
+  if (currentPage === 'calcolo')     renderCalc();
+  if (currentPage === 'waterfall')   renderWaterfall();
+  if (currentPage === 'sensitivity') renderSensitivity();
+  if (currentPage === 'delta')       renderDelta();
+}
+
+function setWalSlider(raw) {
+  const ni = document.getElementById('ni-wal');
+  let anni = parseFloat(raw) || 0;
+  if (walUnit === 'months') anni = anni / 12;
+  anni = parseFloat(anni.toFixed(4));
+  if (anni < 0.001) anni = 0.001;
+  cfg.wal = anni;
+  const displayVal = walUnit === 'months' ? parseFloat((anni * 12).toFixed(1)) : anni;
+  if (ni && +ni.value !== displayVal) ni.value = displayVal;
+  syncWalDisplay();
+  save();
+  if (currentPage === 'calcolo')     renderCalc();
+  if (currentPage === 'waterfall')   renderWaterfall();
+  if (currentPage === 'sensitivity') renderSensitivity();
+  if (currentPage === 'delta')       renderDelta();
+}
+
+function syncWalDisplay() {
+  const dv  = document.getElementById('dv-wal');
+  const btn = document.getElementById('wal-toggle-btn');
+  const lbl = document.getElementById('wal-unit-lbl');
+  if (btn) btn.textContent = walUnit === 'years' ? 'yrs' : 'mths';
+  if (lbl) lbl.textContent = walUnit === 'years' ? 'yrs' : 'mths';
+  if (dv) {
+    if (walUnit === 'months') {
+      const m = parseFloat((cfg.wal * 12).toFixed(1));
+      dv.innerHTML = m + '<span> mths</span>';
+    } else {
+      dv.innerHTML = cfg.wal.toFixed(2) + '<span> yrs</span>';
+    }
+  }
+}
+
+// ══════════════════════════════════════════════
+// CALC LOGIC
+// ══════════════════════════════════════════════
+function compute(it) {
+  const sign = it.s === '+' ? 1 : -1;
+  const wal  = it.t === 'Recurring' ? 1 : cfg.wal;
+  const rate = it.r || 0;
+  const ann  = wal  ? sign * (rate / wal) : 0;
+  const rwa  = cfg.tr ? ann / (cfg.tr / 100) : 0;
+  const pat  = rwa * (1 - cfg.tax / 100);
+  return { wal, ann, rwa, pat };
+}
+
+function fmtPct(v, dec) {
+  dec = dec !== undefined ? dec : 1;
+  if (v == null || isNaN(v)) return '—';
+  return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dec) + '%';
+}
+
+function numCls(v) { return v >= 0 ? 'num-pos' : 'num-neg'; }
+
+function rorwaTotal() {
+  return items.reduce((s, it) => s + (compute(it).pat || 0), 0);
+}
+
+function setRorwaAll(r) {
+  const s = fmtPct(r, 2);
+  const c = r >= 0 ? 'var(--grn)' : 'var(--red)';
+  ['rv-calc', 'rv-calc-foot', 'rv-mob', 'rv-riep', 'rv-riep-foot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = s; el.style.color = c; }
+  });
+}
+
+// ══════════════════════════════════════════════
+// ITEMS RENDER
+// ══════════════════════════════════════════════
+function renderItems() {
+  const list = document.getElementById('item-list');
+  if (!items.length) {
+    list.innerHTML = `<div style="text-align:center;padding:48px 20px;color:var(--mut);
+      font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;
+      border:1px dashed var(--brd);border-radius:6px">
+      NO ITEMS · Add your first item</div>`;
+    return;
+  }
+  list.innerHTML = items.map((it, i) => cardHTML(it, i)).join('');
+  initDrag();
+}
+
+function cardHTML(it, i) {
+  const isRec = it.t === 'Recurring';
+  const isPos = it.s === '+';
+  const first = i === 0;
+  const last  = i === items.length - 1;
+  return `<div class="item-card" id="card-${it.id}">
+  <div class="card-top">
+    <div class="card-handle" id="hdl-${it.id}" title="Drag to reorder">≡</div>
+    <div class="card-name"   id="cnm-${it.id}">${esc(it.d)}</div>
+    <div class="card-arrows">
+      <button class="btn-arrow" onclick="moveItem(${i},-1)" ${first?'disabled':''}>▲</button>
+      <button class="btn-arrow" onclick="moveItem(${i},+1)" ${last ?'disabled':''}>▼</button>
+    </div>
+  </div>
+  <div class="card-bot">
+    <div class="card-view">
+      <span class="badge ${isRec?'badge-r':'badge-o'}" id="cvt-${it.id}">${it.t}</span>
+      <span class="sign-badge ${isPos?'sign-p':'sign-n'}" id="cvs-${it.id}">${it.s}</span>
+      <div class="card-view-btns">
+        <button class="btn-outline" onclick="startEdit(${it.id})">✏ Edit</button>
+        <button class="btn-del"     onclick="delItem(${it.id})">✕ Delete</button>
+      </div>
+    </div>
+    <div class="card-edit" id="ced-${it.id}">
+      <div class="edit-row">
+        <span class="edit-label">Name</span>
+        <input class="edit-input" id="einp-${it.id}" value="${esc(it.d)}"
+          onkeydown="if(event.key==='Enter')saveEdit(${it.id})">
+      </div>
+      <div class="edit-row">
+        <span class="edit-label">Type</span>
+        <div class="seg">
+          <button class="seg-btn ${isRec?'sel-type':''}" id="etr-${it.id}" onclick="setType(${it.id},'Recurring')">Recurring</button>
+          <button class="seg-btn ${!isRec?'sel-type':''}" id="eto-${it.id}" onclick="setType(${it.id},'One-Off')">One-Off</button>
+        </div>
+        <span class="edit-label" style="margin-left:12px">Sign</span>
+        <div class="seg">
+          <button class="seg-btn ${isPos?'sel-pos':''}" id="esp-${it.id}" onclick="setSign(${it.id},'+')">+</button>
+          <button class="seg-btn ${!isPos?'sel-neg':''}" id="esn-${it.id}" onclick="setSign(${it.id},'−')">−</button>
+        </div>
+        <div class="edit-btns">
+          <button class="btn-save" onclick="saveEdit(${it.id})">✓ Save</button>
+          <button class="btn-del"  onclick="delItem(${it.id})">✕ Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function startEdit(id) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  card.classList.add('editing');
+  const inp = document.getElementById('einp-' + id);
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+function saveEdit(id) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  const it = items.find(x => x.id === id);
+  if (it) {
+    const inp = document.getElementById('einp-' + id);
+    if (inp && inp.value.trim()) {
+      it.d = inp.value.trim();
+      const nm = document.getElementById('cnm-' + id);
+      if (nm) nm.textContent = it.d;
+    }
+  }
+  card.classList.remove('editing');
+  save();
+  if (currentPage === 'calcolo')   renderCalc();
+  if (currentPage === 'waterfall') renderWaterfall();
+  notify('Item saved', 'ok');
+}
+
+function setType(id, tipo) {
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  it.t = tipo;
+  const isRec = tipo === 'Recurring';
+  const tr = document.getElementById('etr-' + id);
+  const to = document.getElementById('eto-' + id);
+  if (tr) tr.className = 'seg-btn' + (isRec  ? ' sel-type' : '');
+  if (to) to.className = 'seg-btn' + (!isRec ? ' sel-type' : '');
+  const vt = document.getElementById('cvt-' + id);
+  if (vt) { vt.textContent = tipo; vt.className = 'badge ' + (isRec ? 'badge-r' : 'badge-o'); }
+}
+
+function setSign(id, sign) {
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  it.s = sign;
+  const isPos = sign === '+';
+  const sp = document.getElementById('esp-' + id);
+  const sn = document.getElementById('esn-' + id);
+  if (sp) sp.className = 'seg-btn' + (isPos  ? ' sel-pos' : '');
+  if (sn) sn.className = 'seg-btn' + (!isPos ? ' sel-neg' : '');
+  const vs = document.getElementById('cvs-' + id);
+  if (vs) { vs.textContent = sign; vs.className = 'sign-badge ' + (isPos ? 'sign-p' : 'sign-n'); }
+}
+
+function addItem() {
+  const it = { id: nextId++, d: 'Nuovo Item', t: 'Recurring', s: '+', r: 0 };
+  items.push(it);
+  renderItems();
+  startEdit(it.id);
+  document.getElementById('card-' + it.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function delItem(id) {
+  if (!confirm('Deletere questo item?')) return;
+  items = items.filter(x => x.id !== id);
+  renderItems();
+  setRorwaAll(rorwaTotal());
+  save();
+  notify('Item deleted', 'ok');
+}
+
+function moveItem(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  renderItems();
+  save();
+}
+
+// ══════════════════════════════════════════════
+// DRAG & DROP (handle only)
+// ══════════════════════════════════════════════
+function initDrag() {
+  items.forEach((it, i) => {
+    const hdl  = document.getElementById('hdl-'  + it.id);
+    const card = document.getElementById('card-' + it.id);
+    if (!hdl || !card) return;
+
+    hdl.setAttribute('draggable', 'true');
+
+    hdl.addEventListener('dragstart', e => {
+      dragSrcIdx = i;
+      e.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => card.classList.add('dragging'), 0);
+    });
+    hdl.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      document.querySelectorAll('.item-card').forEach(c => c.classList.remove('drag-over'));
+      dragSrcIdx = null;
+    });
+
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (dragSrcIdx === null || dragSrcIdx === i) return;
+      document.querySelectorAll('.item-card').forEach(c => c.classList.remove('drag-over'));
+      card.classList.add('drag-over');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (dragSrcIdx === null || dragSrcIdx === i) { dragSrcIdx = null; return; }
+      const moved = items.splice(dragSrcIdx, 1)[0];
+      items.splice(i, 0, moved);
+      dragSrcIdx = null;
+      renderItems();
+      save();
+    });
+  });
+}
+
+// ══════════════════════════════════════════════
+// CALCOLO RENDER (with sliders)
+// ══════════════════════════════════════════════
+function renderCalc() {
+  const maxr = cfg.maxr || 15;
+  const tb = document.getElementById('calc-body');
+
+  if (!items.length) {
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--mut);
+      font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em">
+      NO ITEMS · Go to the Items section</td></tr>`;
+  } else {
+    tb.innerHTML = items.map(it => {
+      const c = compute(it);
+      const rate = it.r || 0;
+      const walLbl = it.t === 'Recurring' ? '1' : c.wal.toFixed(2);
+      return `<tr>
+        <td style="font-weight:600;white-space:nowrap">${esc(it.d)}</td>
+        <td><span class="badge ${it.t==='Recurring'?'badge-r':'badge-o'}">${it.t}</span></td>
+        <td class="c"><span class="sign-badge ${it.s==='+'?'sign-p':'sign-n'}">${it.s}</span></td>
+        <td class="c num-neu">${walLbl}</td>
+        <td>
+          <div class="rate-cell">
+            <input type="range" class="rate-slider" min="0" max="${maxr}" step="0.1" value="${rate}"
+              oninput="onSlider(${it.id},parseFloat(this.value))">
+            <input type="number" class="rate-num" min="0" max="${maxr}" step="0.1" value="${rate}"
+              oninput="onSlider(${it.id},parseFloat(this.value))">
+            <span class="rate-pct">%</span>
+          </div>
+        </td>
+        <td class="r ${numCls(c.ann)}" id="calc-ann-${it.id}">${fmtPct(c.ann)}</td>
+        <td class="r ${numCls(c.rwa)}" id="calc-rwa-${it.id}">${fmtPct(c.rwa)}</td>
+        <td class="r ${numCls(c.pat)}" id="calc-pat-${it.id}" style="font-weight:700">${fmtPct(c.pat)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Mobile
+  const mc = document.getElementById('mob-cards');
+  if (!items.length) {
+    mc.innerHTML = `<div style="text-align:center;padding:36px;color:var(--mut);
+      font-family:'IBM Plex Mono',monospace;font-size:10px">NO ITEMS</div>`;
+  } else {
+    mc.innerHTML = items.map(it => {
+      const c = compute(it);
+      const rate = it.r || 0;
+      const isOneOff = it.t === 'One-Off';
+      // For One-Off: show annualized chip with accent; for Recurring: show annualized normally
+      const annCls = 'mob-chip-val ' + numCls(c.ann) + (isOneOff ? ' ann-oneoff' : '');
+      return `<div class="mob-card" id="mcard-${it.id}">
+        <div class="mob-card-head">
+          <span class="mob-card-name">${esc(it.d)}</span>
+          <span class="badge ${it.t==='Recurring'?'badge-r':'badge-o'}">${it.t}</span>
+          <span class="sign-badge ${it.s==='+'?'sign-p':'sign-n'}">${it.s}</span>
+        </div>
+        <div class="mob-data-row">
+          <div class="mob-rate-box">
+            <input type="number" class="mob-rate-num" min="0" max="${maxr}" step="0.1" value="${rate}"
+              oninput="onSlider(${it.id},parseFloat(this.value))">
+            <span class="mob-rate-pct">%</span>
+            <button class="mob-slider-btn" onclick="toggleSlider(${it.id})" title="Slider">⇔</button>
+          </div>
+          <div class="mob-chip" id="mchip-ann-${it.id}">
+            <span class="mob-chip-label">Nom</span>
+            <span class="${annCls}">${fmtPct(c.ann)}</span>
+          </div>
+          <div class="mob-chip" id="mchip-rwa-${it.id}">
+            <span class="mob-chip-label">RWA adj</span>
+            <span class="mob-chip-val ${numCls(c.rwa)}">${fmtPct(c.rwa)}</span>
+          </div>
+          <div class="mob-chip" id="mchip-pat-${it.id}">
+            <span class="mob-chip-label">TAX adj</span>
+            <span class="mob-chip-val ${numCls(c.pat)}">${fmtPct(c.pat)}</span>
+          </div>
+        </div>
+        <div class="mob-slider-panel" id="mslider-${it.id}">
+          <input type="range" min="0" max="${maxr}" step="0.1" value="${rate}"
+            oninput="onSlider(${it.id},parseFloat(this.value))">
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  setRorwaAll(rorwaTotal());
+}
+
+function toggleSlider(id) {
+  const panel = document.getElementById('mslider-' + id);
+  const btn   = panel?.previousElementSibling?.querySelector('.mob-slider-btn');
+  if (!panel) return;
+  const isOpen = panel.classList.toggle('open');
+  if (btn) btn.classList.toggle('open', isOpen);
+}
+
+function toggleSet(key) {
+  const panel = document.getElementById('sp-' + key);
+  const btn   = panel?.previousElementSibling?.querySelector('.setting-slider-btn');
+  if (!panel) return;
+  const isOpen = panel.classList.toggle('open');
+  if (btn) btn.classList.toggle('open', isOpen);
+}
+
+function onSlider(id, val) {
+  if (isNaN(val) || val < 0) val = 0;
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  it.r = val;
+  const c = compute(it);
+
+  // update desktop calc cells
+  const ann = document.getElementById('calc-ann-' + id);
+  const rwa = document.getElementById('calc-rwa-' + id);
+  const pat = document.getElementById('calc-pat-' + id);
+  if (ann) { ann.textContent = fmtPct(c.ann); ann.className = 'r ' + numCls(c.ann); }
+  if (rwa) { rwa.textContent = fmtPct(c.rwa); rwa.className = 'r ' + numCls(c.rwa); }
+  if (pat) { pat.textContent = fmtPct(c.pat); pat.className = 'r ' + numCls(c.pat); pat.style.fontWeight = '700'; }
+
+  // sync twin input in same desktop row
+  const idx = items.findIndex(x => x.id === id);
+  const rows = document.getElementById('calc-body').querySelectorAll('tr');
+  if (idx >= 0 && rows[idx]) {
+    rows[idx].querySelectorAll('input[type=range]').forEach(e  => { if (+e.value !== val) e.value = val; });
+    rows[idx].querySelectorAll('input[type=number]').forEach(e => { if (+e.value !== val) e.value = val; });
+  }
+
+  // update mobile chips
+  const chipAnn = document.getElementById('mchip-ann-' + id);
+  const chipRwa = document.getElementById('mchip-rwa-' + id);
+  const chipPat = document.getElementById('mchip-pat-' + id);
+  if (chipAnn) { const v = chipAnn.querySelector('.mob-chip-val'); if(v){ v.textContent=fmtPct(c.ann); v.className='mob-chip-val '+numCls(c.ann)+(it.t==='One-Off'?' ann-oneoff':''); } }
+  if (chipRwa) { const v = chipRwa.querySelector('.mob-chip-val'); if(v){ v.textContent=fmtPct(c.rwa); v.className='mob-chip-val '+numCls(c.rwa); } }
+  if (chipPat) { const v = chipPat.querySelector('.mob-chip-val'); if(v){ v.textContent=fmtPct(c.pat); v.className='mob-chip-val '+numCls(c.pat); } }
+  // sync all inputs in same card (number input + slider panel)
+  const mcard = document.getElementById('mcard-' + id);
+  if (mcard) {
+    mcard.querySelectorAll('input[type=number]').forEach(e => { if(+e.value!==val) e.value=val; });
+    mcard.querySelectorAll('input[type=range]').forEach(e  => { if(+e.value!==val) e.value=val; });
+  }
+
+  // refresh waterfall if visible
+  if (currentPage === 'waterfall')   renderWaterfall();
+  if (currentPage === 'sensitivity') renderSensitivity();
+  if (currentPage === 'delta')       renderDelta();
+
+  save();
+  setRorwaAll(rorwaTotal());
+}
+
+// ══════════════════════════════════════════════
+// WATERFALL — 3 views
+// ══════════════════════════════════════════════
+let wfView = 1;
+const WF_SUBS = [
+  '',
+  'View 1 · RoRWA Waterfall · cumulative RWA adj with final TAX adj',
+  'View 2 · Nom → TAX adj → RWA adj → RoRWA',
+  'View 3 · Input rate bars with PAT/Tax/RWA bands · totals'
+];
+
+function setWfView(v) {
+  wfView = v;
+  document.querySelectorAll('.wf-vbtn').forEach((b,i) => b.classList.toggle('active', i === v-1));
+  const sub = document.getElementById('wf-sub');
+  if (sub) sub.textContent = WF_SUBS[v];
+  document.getElementById('wf-container') .style.display = v===1 ? '' : 'none';
+  document.getElementById('wf-container2').style.display = v===2 ? '' : 'none';
+  if (v===1) renderWf1();
+  if (v===2) renderWf2();
+}
+
+function renderWaterfall() {
+  if (wfView===1) renderWf1();
+  if (wfView===2) renderWf2();
+  if (wfView===3) renderWf3();
+}
+
+// ── CANVAS HELPER ────────────────────────────────────────────────────────────
+function getCSSVar(v) {
+  return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+}
+
+function makeCanvas(containerId, hCss) {
+  const cont = document.getElementById(containerId);
+  if (!cont) return null;
+  const DPR   = window.devicePixelRatio || 1;
+  const W_CSS = Math.max(cont.offsetWidth || window.innerWidth - 40 || 320, 280);
+  const H_CSS = hCss || 320;
+  let canvas = cont.querySelector('canvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.style.width = '100%'; canvas.style.display = 'block';
+    cont.innerHTML = '';
+    cont.appendChild(canvas);
+  }
+  canvas.width  = W_CSS * DPR;
+  canvas.height = H_CSS * DPR;
+  canvas.style.height = H_CSS + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  return { ctx, W: W_CSS, H: H_CSS, cont };
+}
+
+function drawYAxis(ctx, yLo, yHi, ML, MT, CH, W) {
+  const ySpan = yHi - yLo;
+  const C_BRD  = getCSSVar('--brd')  || '#1c2d45';
+  const C_MUT  = getCSSVar('--mut')  || '#6b7a96';
+  const C_BRD2 = getCSSVar('--brd2') || '#243347';
+  function yPx(v) { return MT + CH*(1-(v-yLo)/ySpan); }
+  ctx.setLineDash([3,3]); ctx.lineWidth=0.5;
+  for (let i=0; i<=6; i++) {
+    const v = yLo + ySpan*i/6;
+    const y = yPx(v);
+    ctx.strokeStyle='#1c2d45'; ctx.beginPath(); ctx.moveTo(ML,y); ctx.lineTo(W,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#6b7a96'; ctx.font='9px "IBM Plex Mono",monospace'; ctx.textAlign='right';
+    ctx.fillText((v>=0?'+':'')+v.toFixed(1)+'%', ML-5, y+3);
+    ctx.setLineDash([3,3]);
+  }
+  ctx.setLineDash([]);
+  // zero line
+  ctx.strokeStyle='#243347'; ctx.lineWidth=1;
+  const zy = yPx(0);
+  ctx.beginPath(); ctx.moveTo(ML,zy); ctx.lineTo(W,zy); ctx.stroke();
+  return yPx;
+}
+
+function drawBar(ctx, x, yTop, w, h, color, alpha, hatchColor) {
+  h = Math.max(2, h);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle   = color;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x,yTop,w,h,2) : ctx.rect(x,yTop,w,h);
+  ctx.fill();
+  if (hatchColor) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x,yTop,w,h); ctx.clip();
+    ctx.strokeStyle = hatchColor; ctx.lineWidth=1.2; ctx.globalAlpha=0.55;
+    for (let d=-h; d<w+h; d+=7) { ctx.beginPath(); ctx.moveTo(x+d,yTop); ctx.lineTo(x+d+h,yTop+h); ctx.stroke(); }
+    ctx.restore();
+    ctx.globalAlpha=0.75; ctx.strokeStyle=hatchColor; ctx.lineWidth=1.5; ctx.strokeRect(x+1,yTop+1,w-2,h-2);
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawXLabel(ctx, text, cx, baseY) {
+  ctx.save();
+  ctx.translate(cx, baseY); ctx.rotate(-38*Math.PI/180);
+  ctx.font='10px "IBM Plex Mono",monospace'; ctx.fillStyle=getCSSVar('--mut')||'#6b7a96'; ctx.textAlign='right';
+  const s = text.length>13 ? text.slice(0,12)+'…' : text;
+  ctx.fillText(s, 0, 0); ctx.restore();
+}
+
+function drawValLabel(ctx, val, cx, y, color, above) {
+  ctx.fillStyle=color; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign='center';
+  ctx.fillText((val>=0?'+':'')+val.toFixed(1)+'%', cx, above ? y-5 : y+12);
+}
+
+function drawConnector(ctx, x1, x2, y) {
+  ctx.setLineDash([4,3]); ctx.strokeStyle=getCSSVar('--brd2')||'#243347'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawSummary(cont, rorwa) {
+  let sum = cont.querySelector('.wf-summary');
+  if (!sum) { sum=document.createElement('div'); sum.className='wf-summary'; sum.style.cssText='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap'; cont.appendChild(sum); }
+  const rc = rorwa>=0?'#2ecc71':'#e74c3c';
+  sum.innerHTML = items.map(it=>{ const cv=compute(it); return `<div style="background:var(--surf);border:1px solid var(--brd);border-radius:4px;padding:8px 10px;min-width:90px;flex:1"><div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.d)}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mut)">RWA <span style="color:${cv.rwa>=0?'#2ecc71':'#e74c3c'};font-weight:700">${fmtPct(cv.rwa)}</span></div><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mut)">PAT <span style="color:${cv.pat>=0?'#2ecc71':'#e74c3c'};font-weight:700">${fmtPct(cv.pat)}</span></div></div>`; }).join('')
+  + `<div style="background:var(--nvy);border:2px solid var(--acc);border-radius:4px;padding:8px 10px;min-width:90px;flex:1"><div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:3px">RoRWA</div><div style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:${rc}">${fmtPct(rorwa,2)}</div></div>`;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// VISTA 1: Waterfall cumulativo con tax torret finale
+// ────────────────────────────────────────────────────────────────────────────
+function renderWf1() {
+  const r = makeCanvas('wf-container', 340);
+  if (!r || !items.length) return;
+  const {ctx, W, H, cont} = r;
+  const ML=46,MR=10,MT=28,MB=72; const CW=W-ML-MR; const CH=H-MT-MB;
+
+  const totalTax = items.reduce((s,it)=>{const cv=compute(it);return s+cv.rwa-cv.pat;},0);
+  const totalPat = rorwaTotal();
+  let run=0;
+  const bars=[];
+  items.forEach(it=>{
+    const cv=compute(it);
+    bars.push({label:it.d, val:cv.rwa, from:run, to:run+cv.rwa, color:cv.rwa>=0?'#2ecc71':'#e74c3c', type:'item'});
+    run+=cv.rwa;
+  });
+  bars.push({label:'TAX adj', val:-totalTax, from:run, to:run-totalTax, color:'#c8a84b', type:'tax'});
+  bars.push({label:'RoRWA', val:totalPat, from:0, to:totalPat, color:totalPat>=0?'#2ecc71':'#e74c3c', type:'total'});
+
+  const allY=bars.flatMap(b=>[b.from,b.to,0]);
+  const yRange=Math.max(...allY)-Math.min(...allY)||1;
+  const yLo=Math.min(...allY)-yRange*0.15, yHi=Math.max(...allY)+yRange*0.15;
+  const ySpan=yHi-yLo;
+  const yPx=drawYAxis(ctx,yLo,yHi,ML,MT,CH,W-MR);
+  const n=bars.length; const gap=CW/n; const bW=Math.max(14,gap*0.52);
+  const xC=i=>ML+gap*i+gap/2;
+
+  // Connectors (skip last)
+  for (let i=0;i<bars.length-2;i++) {
+    drawConnector(ctx, xC(i)+bW/2, xC(i+1)-bW/2, yPx(bars[i].to));
+  }
+
+  bars.forEach((b,i)=>{
+    const cx=xC(i), x=cx-bW/2;
+    const yT=yPx(Math.max(b.from,b.to)), yB=yPx(Math.min(b.from,b.to));
+    const h=yB-yT, isTax=b.type==='tax';
+    drawBar(ctx, x, yT, bW, h, b.color, isTax?0.25:0.85, isTax?'#c8a84b':null);
+    drawValLabel(ctx, b.val, cx, b.val>=0?yT:yB, b.color, b.val>=0);
+    const lbY=yPx(yLo)+12;
+    if(b.type==='total'||b.type==='tax'){
+      ctx.save(); ctx.translate(cx,lbY); ctx.rotate(-38*Math.PI/180);
+      ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.fillStyle=b.color; ctx.textAlign='right';
+      ctx.fillText(b.label,0,0); ctx.restore();
+    } else { drawXLabel(ctx, b.label, cx, lbY); }
+  });
+
+  // Legend
+  const legY=H-8;
+  [[' #2ecc71','RWA adj +'],[' #e74c3c','RWA adj −'],['#c8a84b','TAX adj']].forEach(([col,lbl],i)=>{
+    const lx=ML+i*95;
+    ctx.globalAlpha=0.85; ctx.fillStyle=col.trim(); ctx.fillRect(lx,legY-9,10,10);
+    ctx.globalAlpha=1; ctx.fillStyle='#6b7a96'; ctx.font='9px "IBM Plex Mono",monospace'; ctx.textAlign='left';
+    ctx.fillText(lbl,lx+13,legY);
+  });
+  drawSummary(cont, totalPat);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// VISTA 2: Annualized rates per item (cumulative) → Tax turret → RWA transform → RoRWA
+// Sequence: item ann bars | tax drop turret | RWA transform bar | RoRWA total
+// ────────────────────────────────────────────────────────────────────────────
+function renderWf2() {
+  const r = makeCanvas('wf-container2', 360);
+  if (!r || !items.length) return;
+  const {ctx, W, H, cont} = r;
+  const ML=46,MR=10,MT=28,MB=76; const CW=W-ML-MR; const CH=H-MT-MB;
+
+  // Step 1: annualized rate per item (cumulative waterfall)
+  let runAnn=0;
+  const annBars=[];
+  items.forEach(it=>{
+    const cv=compute(it);
+    annBars.push({
+      label: it.d, val: cv.ann,
+      from: runAnn, to: runAnn+cv.ann,
+      color: cv.ann>=0?'#2ecc71':'#e74c3c',
+      type: 'ann'
+    });
+    runAnn += cv.ann;
+  });
+  const totalAnn = runAnn;
+
+  // Step 2: tax turret — drops total annualized by tax factor
+  // tax effect on annualized = totalAnn * tax/100
+  const taxDrop = totalAnn * (cfg.tax/100);
+  const annAfterTax = totalAnn - taxDrop; // = totalAnn*(1-tax/100)
+
+  // Step 3: RWA transformation — divide by transformation ratio
+  // RWA = annualized / TR  →  starting from annAfterTax post-tax, scale up/down by 1/TR
+  // But to land at RoRWA we go: annAfterTax (net annualized) → /TR → RoRWA
+  // The "RWA transform" bar shows this scaling effect
+  const rorwa = rorwaTotal();
+  // The bar is the difference between annAfterTax and rorwa (the TR scaling effect)
+  const rwaDelta = rorwa - annAfterTax;
+
+  // Build full bar sequence
+  const bars = [
+    ...annBars,
+    { label:'TAX adj', val:-taxDrop, from:totalAnn, to:annAfterTax, color:'#c8a84b', type:'tax' },
+    { label:'RWA adj', val:rwaDelta, from:annAfterTax, to:annAfterTax+rwaDelta, color:'#a0c4e8', type:'rwa' },
+    { label:'RoRWA', val:rorwa, from:0, to:rorwa, color:rorwa>=0?'#2ecc71':'#e74c3c', type:'total' },
+  ];
+
+  const allY=bars.flatMap(b=>[b.from,b.to,0]);
+  const yMn=Math.min(...allY), yMx=Math.max(...allY), yr=Math.max(yMx-yMn,0.1);
+  const yLo=yMn-yr*0.18, yHi=yMx+yr*0.18;
+  const yPx=drawYAxis(ctx,yLo,yHi,ML,MT,CH,W-MR);
+  const n=bars.length, gap=CW/n, bW=Math.max(14,gap*0.58), xC=i=>ML+gap*i+gap/2;
+
+  // Connectors between adjacent bars (skip total which starts from 0)
+  for(let i=0;i<bars.length-2;i++){
+    drawConnector(ctx, xC(i)+bW/2, xC(i+1)-bW/2, yPx(bars[i].to));
+  }
+
+  bars.forEach((b,i)=>{
+    const cx=xC(i), x=cx-bW/2;
+    const isTax=b.type==='tax', isRwa=b.type==='rwa', isTotal=b.type==='total';
+    const yT=yPx(Math.max(b.from,b.to)), yB=yPx(Math.min(b.from,b.to)), h=Math.max(2,yB-yT);
+
+    if(isTax){
+      drawBar(ctx, x, yT, bW, h, '#c8a84b', 0.25, '#c8a84b');
+    } else if(isRwa){
+      drawBar(ctx, x, yT, bW, h, '#a0c4e8', 0.7, null);
+    } else {
+      drawBar(ctx, x, yT, bW, h, b.color, isTotal?0.95:0.82, null);
+    }
+
+    // value label
+    ctx.fillStyle=b.color; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign='center';
+    const pos=b.val>=0;
+    ctx.fillText((b.val>=0?'+':'')+b.val.toFixed(1)+'%', cx, pos?yT-5:yB+12);
+
+    // x label
+    const lbY=yPx(yLo)+12;
+    const isSpecial=isTax||isRwa||isTotal;
+    ctx.save(); ctx.translate(cx,lbY); ctx.rotate(-40*Math.PI/180);
+    ctx.font=(isSpecial?'bold ':'')+'10px "IBM Plex Mono",monospace';
+    ctx.fillStyle=isTax?'#c8a84b':isRwa?'#a0c4e8':isTotal?b.color:'#6b7a96';
+    ctx.textAlign='right';
+    const short=b.label.length>14?b.label.slice(0,13)+'…':b.label;
+    ctx.fillText(short,0,0); ctx.restore();
+  });
+
+  // Legend
+  const legY=H-8;
+  [['#2ecc71','Nom +'       ,0.82,false],['#e74c3c','Nom −'        ,0.82,false],
+   ['#c8a84b','TAX adj'   ,0.5,true],['#a0c4e8','RWA adj'     ,0.7,false]].forEach(([col,lbl,al,hatch],i)=>{
+    const lx=ML+i*90;
+    ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(lx,legY-9,10,10);
+    if(hatch){ctx.globalAlpha=0.6;ctx.strokeStyle='#c8a84b';ctx.lineWidth=1;for(let d=-10;d<20;d+=5){ctx.beginPath();ctx.moveTo(lx+d,legY-9);ctx.lineTo(lx+d+10,legY+1);ctx.stroke();}}
+    ctx.globalAlpha=1; ctx.fillStyle='#6b7a96'; ctx.font='9px "IBM Plex Mono",monospace'; ctx.textAlign='left';
+    ctx.fillText(lbl,lx+13,legY);
+  });
+  drawSummary(cont,rorwa);
+}
+// ────────────────────────────────────────────────────────────────────────────
+// VISTA 3: One bar per item = Input Rate height; bands show PAT/Tax/RWA gap
+// Final bars: Total RWA and RoRWA (PAT)
+// ────────────────────────────────────────────────────────────────────────────
+function renderWf3() {
+  const r = makeCanvas('wf-container3', 360);
+  if (!r || !items.length) return;
+  const {ctx, W, H, cont} = r;
+  const ML=46,MR=10,MT=28,MB=80; const CW=W-ML-MR; const CH=H-MT-MB;
+  const groups=items.map(it=>{
+    const cv=compute(it); const sign=it.s==='+'?1:-1;
+    return {label:it.d,inputRate:(it.r||0)*sign,ann:cv.ann,rwa:cv.rwa,pat:cv.pat,color:cv.rwa>=0?'#2ecc71':'#e74c3c'};
+  });
+  const totalRwa=groups.reduce((s,g)=>s+g.rwa,0), totalPat=rorwaTotal();
+  const allY=[0,...groups.flatMap(g=>[g.inputRate,g.rwa,g.pat]),totalRwa,totalPat];
+  const yMn=Math.min(...allY),yMx=Math.max(...allY),yr=Math.max(yMx-yMn,0.1),pad=yr*0.15;
+  const yLo=yMn-pad,yHi=yMx+pad;
+  const yPx=drawYAxis(ctx,yLo,yHi,ML,MT,CH,W-MR);
+  const n=groups.length+2,gap=CW/n,bW=Math.max(14,gap*0.62),xC=i=>ML+gap*i+gap/2;
+  groups.forEach((g,i)=>{
+    const cx=xC(i),x=cx-bW/2,v=g.inputRate,pos=v>=0;
+    const yT=yPx(Math.max(0,v)),yB=yPx(Math.min(0,v)),h=Math.max(2,yB-yT);
+    const absV=Math.abs(v)||0.001;
+    const rwaFrac=Math.min(1,Math.abs(g.rwa)/absV),patFrac=Math.min(rwaFrac,Math.abs(g.pat)/absV);
+    const taxFrac=rwaFrac-patFrac,rwaH=h*rwaFrac,patH=h*patFrac,taxH=h*taxFrac;
+    const botY=pos?yB:yT;
+    ctx.globalAlpha=0.2; ctx.fillStyle=g.color;
+    if(ctx.roundRect) ctx.roundRect(x,yT,bW,h,2); else ctx.rect(x,yT,bW,h); ctx.beginPath(); if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,yT,bW,h,2);}else{ctx.beginPath();ctx.rect(x,yT,bW,h);} ctx.fill();
+    if(patH>0.5){const py=pos?botY-patH:botY; ctx.globalAlpha=0.88; ctx.fillStyle='#c8a84b'; ctx.fillRect(x+1,py,bW-2,patH);}
+    if(taxH>0.5){const ty=pos?botY-patH-taxH:botY+patH; drawBar(ctx,x+1,ty,bW-2,taxH,g.color,0.12,'#c8a84b');}
+    ctx.globalAlpha=1; ctx.strokeStyle=g.color; ctx.lineWidth=1.5; ctx.globalAlpha=0.7; ctx.strokeRect(x+0.5,yT+0.5,bW-1,h-1); ctx.globalAlpha=1;
+    ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign='center'; ctx.fillStyle=g.color;
+    ctx.fillText((v>=0?'+':'')+v.toFixed(1)+'%',cx,pos?yT-5:yB+12);
+    if(rwaH>14){ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.font='8px "IBM Plex Mono",monospace'; ctx.fillText('RWA adj '+(g.rwa>=0?'+':'')+g.rwa.toFixed(1)+'%',cx,pos?botY-rwaH/2:botY+rwaH/2+3);}
+    drawXLabel(ctx,g.label,cx,yPx(yLo)+12);
+  });
+  const iRwa=groups.length,cxR=xC(iRwa),xR=cxR-bW/2;
+  const yRT=yPx(Math.max(0,totalRwa)),yRB=yPx(Math.min(0,totalRwa)),hR=Math.max(2,yRB-yRT);
+  drawBar(ctx,xR,yRT,bW,hR,totalRwa>=0?'#2ecc71':'#e74c3c',0.88,null);
+  ctx.fillStyle=totalRwa>=0?'#2ecc71':'#e74c3c'; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign='center';
+  ctx.fillText((totalRwa>=0?'+':'')+totalRwa.toFixed(1)+'%',cxR,totalRwa>=0?yRT-5:yRB+12);
+  ctx.save(); ctx.translate(cxR,yPx(yLo)+12); ctx.rotate(-38*Math.PI/180); ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.fillStyle='#dce3ef'; ctx.textAlign='right'; ctx.fillText('RWA adj',0,0); ctx.restore();
+  const iPat=groups.length+1,cxP=xC(iPat),xP=cxP-bW/2;
+  const yPT=yPx(Math.max(0,totalPat)),yPB=yPx(Math.min(0,totalPat)),hP=Math.max(2,yPB-yPT);
+  drawBar(ctx,xP,yPT,bW,hP,totalPat>=0?'#c8a84b':'#e87c7c',0.92,null);
+  ctx.fillStyle=totalPat>=0?'#c8a84b':'#e87c7c'; ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.textAlign='center';
+  ctx.fillText((totalPat>=0?'+':'')+totalPat.toFixed(1)+'%',cxP,totalPat>=0?yPT-5:yPB+12);
+  ctx.save(); ctx.translate(cxP,yPx(yLo)+12); ctx.rotate(-38*Math.PI/180); ctx.font='bold 10px "IBM Plex Mono",monospace'; ctx.fillStyle='#c8a84b'; ctx.textAlign='right'; ctx.fillText('RoRWA',0,0); ctx.restore();
+  const legY=H-8;
+  [['#c8a84b','TAX adj',0.88,false],['#c8a84b','Tax',0.4,true],['#2ecc71','RWA adj band',0.2,false]].forEach(([col,lbl,al,hatch],i)=>{
+    const lx=ML+i*115; ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(lx,legY-9,10,10);
+    if(hatch){ctx.globalAlpha=0.6;ctx.strokeStyle='#c8a84b';ctx.lineWidth=1;for(let d=-10;d<20;d+=5){ctx.beginPath();ctx.moveTo(lx+d,legY-9);ctx.lineTo(lx+d+10,legY+1);ctx.stroke();}}
+    ctx.globalAlpha=1; ctx.fillStyle=getCSSVar('--mut')||'#6b7a96'; ctx.font='9px "IBM Plex Mono",monospace'; ctx.textAlign='left'; ctx.fillText(lbl,lx+13,legY);
+  });
+  drawSummary(cont,totalPat);
+}
+
+
+// ══════════════════════════════════════════════
+// SENSITIVITY — WAL vs RoRWA
+// ══════════════════════════════════════════════
+function rorwaAtWal(walYears) {
+  // Compute RoRWA with a given WAL (years), keeping all other settings and rates fixed
+  return items.reduce((sum, it) => {
+    const sign = it.s === '+' ? 1 : -1;
+    const wal  = it.t === 'Recurring' ? 1 : walYears;
+    const ann  = wal ? sign * ((it.r || 0) / wal) : 0;
+    const rwa  = cfg.tr ? ann / (cfg.tr / 100) : 0;
+    const pat  = rwa * (1 - cfg.tax / 100);
+    return sum + pat;
+  }, 0);
+}
+
+function findWalForRorwa(targetRorwa) {
+  // Binary search: find WAL (years) where RoRWA ≈ targetRorwa
+  // Search range 0.01 .. 60 years
+  const hasOneOff = items.some(it => it.t === 'One-Off');
+  if (!hasOneOff) return null; // WAL only affects One-Off items
+
+  let lo = 0.01, hi = 120, mid, result = null;
+  for (let i = 0; i < 80; i++) {
+    mid = (lo + hi) / 2;
+    const r = rorwaAtWal(mid);
+    // Check if we crossed the target
+    if (Math.abs(r - targetRorwa) < 0.0001) { result = mid; break; }
+    // Determine direction: as WAL increases, One-Off annualized decreases
+    // So if current RoRWA > target, we need higher WAL (if One-Off items are net positive)
+    // This depends on the sign of One-Off items, so we bisect based on difference
+    const rLo = rorwaAtWal(lo), rHi = rorwaAtWal(hi);
+    if ((rLo - targetRorwa) * (r - targetRorwa) < 0) hi = mid;
+    else lo = mid;
+  }
+  return result !== null ? result : (lo + hi) / 2;
+}
+
+function renderSensitivity() {
+  const cont   = document.getElementById('sens-container');
+  const tblDiv = document.getElementById('sens-table');
+  if (!cont || !tblDiv) return;
+
+  // WAL range for chart: 0.1 to 10 years
+  const walMin = 0.1, walMax = 10, steps = 200;
+  const walStep = (walMax - walMin) / steps;
+  const curve = [];
+  for (let i = 0; i <= steps; i++) {
+    const w = walMin + i * walStep;
+    curve.push({ wal: w, rorwa: rorwaAtWal(w) });
+  }
+
+  const trigger = cfg.trigger || 0;
+  const target  = cfg.target  || 0;
+
+  // Find WAL at trigger and target
+  const walAtTrigger = findWalForRorwa(trigger);
+  const walAtTarget  = findWalForRorwa(target);
+
+  // ── CANVAS ──────────────────────────────────────────────────────────────
+  const DPR   = window.devicePixelRatio || 1;
+  const W_CSS = Math.max(cont.offsetWidth || window.innerWidth - 40 || 320, 280);
+  const H_CSS = 280;
+  const W = W_CSS * DPR, H = H_CSS * DPR;
+  let canvas = cont.querySelector('canvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.style.width = '100%'; canvas.style.display = 'block';
+    cont.innerHTML = ''; cont.appendChild(canvas);
+  }
+  canvas.width = W; canvas.height = H;
+  canvas.style.height = H_CSS + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+
+  const ML=48, MR=20, MT=24, MB=40;
+  const CW = W_CSS - ML - MR, CH = H_CSS - MT - MB;
+
+  // Y scale
+  const allR = curve.map(p => p.rorwa);
+  const yMn = Math.min(...allR, trigger, target);
+  const yMx = Math.max(...allR, trigger, target);
+  const yr   = Math.max(Math.abs(yMx - yMn), 0.5);
+  const yLo  = yMn - yr * 0.15, yHi = yMx + yr * 0.15;
+  const ySpan = yHi - yLo;
+
+  function xPx(wal)   { return ML + ((wal - walMin) / (walMax - walMin)) * CW; }
+  function yPx(rorwa) { return MT + CH * (1 - (rorwa - yLo) / ySpan); }
+
+  ctx.fillStyle = getCSSVar('--surf')||'#0f1724';
+  ctx.fillRect(0,0,W_CSS,H_CSS);
+
+  const S_BRD  = getCSSVar('--brd')  || '#1c2d45';
+  const S_BRD2 = getCSSVar('--brd2') || '#243347';
+  const S_MUT  = getCSSVar('--mut')  || '#6b7a96';
+  const S_TXT  = getCSSVar('--txt')  || '#dce3ef';
+
+  // Grid + Y axis
+  const nTicks = 6;
+  for (let i = 0; i <= nTicks; i++) {
+    const v = yLo + ySpan * i / nTicks;
+    const y = yPx(v);
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = S_BRD; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + CW, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = S_MUT; ctx.font = '9px "IBM Plex Mono",monospace'; ctx.textAlign = 'right';
+    ctx.fillText((v >= 0 ? '+' : '') + v.toFixed(1) + '%', ML - 4, y + 3);
+  }
+
+  // X axis ticks
+  ctx.fillStyle = S_MUT; ctx.font = '9px "IBM Plex Mono",monospace'; ctx.textAlign = 'center';
+  [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(w => {
+    const x = xPx(w);
+    ctx.setLineDash([2, 4]); ctx.strokeStyle = S_BRD; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(x, MT); ctx.lineTo(x, MT + CH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillText(w + 'y', x, MT + CH + 14);
+  });
+
+  // Zero line
+  ctx.setLineDash([]); ctx.strokeStyle = S_BRD2; ctx.lineWidth = 1;
+  const zy = yPx(0);
+  ctx.beginPath(); ctx.moveTo(ML, zy); ctx.lineTo(ML + CW, zy); ctx.stroke();
+
+  // ── TRIGGER line ──
+  if (trigger !== 0 || cfg.trigger !== undefined) {
+    const ty = yPx(trigger);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#e8a020'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ML, ty); ctx.lineTo(ML + CW, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e8a020'; ctx.font = 'bold 9px "IBM Plex Mono",monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Trigger ' + (trigger >= 0 ? '+' : '') + trigger.toFixed(1) + '%', ML + 4, ty - 4);
+  }
+
+  // ── TARGET line ──
+  if (target !== 0 || cfg.target !== undefined) {
+    const tgy = yPx(target);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ML, tgy); ctx.lineTo(ML + CW, tgy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 9px "IBM Plex Mono",monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Target ' + (target >= 0 ? '+' : '') + target.toFixed(1) + '%', ML + 4, tgy - 4);
+  }
+
+  // ── Curve ──
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#c8a84b'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  curve.forEach((p, i) => {
+    const x = xPx(p.wal), y = yPx(p.rorwa);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Current WAL dot
+  const curWal = cfg.wal;
+  if (curWal >= walMin && curWal <= walMax) {
+    const curR = rorwaAtWal(curWal);
+    const cx = xPx(curWal), cy = yPx(curR);
+    ctx.fillStyle = '#c8a84b';
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = S_TXT; ctx.font = 'bold 9px "IBM Plex Mono",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('WAL=' + curWal.toFixed(2) + 'y', cx, cy - 10);
+    ctx.fillText((curR >= 0 ? '+' : '') + curR.toFixed(2) + '%', cx, cy + 18);
+  }
+
+  // Mark WAL at trigger
+  if (walAtTrigger !== null && walAtTrigger >= walMin && walAtTrigger <= walMax) {
+    const mx = xPx(walAtTrigger), my = yPx(trigger);
+    ctx.strokeStyle = '#e8a020'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(mx, MT); ctx.lineTo(mx, MT + CH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e8a020';
+    ctx.beginPath(); ctx.arc(mx, my, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Mark WAL at target
+  if (walAtTarget !== null && walAtTarget >= walMin && walAtTarget <= walMax) {
+    const mx = xPx(walAtTarget), my = yPx(target);
+    ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(mx, MT); ctx.lineTo(mx, MT + CH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#2ecc71';
+    ctx.beginPath(); ctx.arc(mx, my, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Axes labels
+  ctx.fillStyle = S_MUT; ctx.font = '9px "IBM Plex Mono",monospace';
+  ctx.textAlign = 'center'; ctx.fillText('WAL (years)', ML + CW / 2, H_CSS - 4);
+  ctx.save(); ctx.translate(11, MT + CH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('RoRWA (%)', 0, 0); ctx.restore();
+
+  // ── SUMMARY TABLE ────────────────────────────────────────────────────────
+  const hasOneOff = items.some(it => it.t === 'One-Off');
+  const currentRorwa = rorwaTotal();
+
+  function walRow(label, walYears, threshColor) {
+    if (walYears === null) return `<tr><td colspan="4" style="text-align:center;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px">${label} — not reachable (no One-Off items or out of range)</td></tr>`;
+    const walMonths = walYears * 12;
+    const rorwaVal  = rorwaAtWal(walYears);
+    const col = threshColor;
+    return `<tr>
+      <td style="padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:${col}">${label}</td>
+      <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${col}">${walYears.toFixed(2)} <span style="font-size:10px;color:var(--mut)">yrs</span></td>
+      <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${col}">${walMonths.toFixed(1)} <span style="font-size:10px;color:var(--mut)">mths</span></td>
+      <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${rorwaVal>=0?'#2ecc71':'#e74c3c'}">${(rorwaVal>=0?'+':'')+rorwaVal.toFixed(2)}%</td>
+    </tr>`;
+  }
+
+  tblDiv.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;">
+      <thead style="background:var(--nvy)">
+        <tr>
+          <th style="padding:10px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">Threshold</th>
+          <th style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">WAL (years)</th>
+          <th style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">WAL (months)</th>
+          <th style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">RoRWA at WAL</th>
+        </tr>
+      </thead>
+      <tbody style="background:var(--surf)">
+        <tr style="border-bottom:1px solid var(--brd)">
+          <td style="padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--acc)">Current WAL</td>
+          <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:var(--acc)">${cfg.wal.toFixed(2)} <span style="font-size:10px;color:var(--mut)">yrs</span></td>
+          <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:var(--acc)">${(cfg.wal*12).toFixed(1)} <span style="font-size:10px;color:var(--mut)">mths</span></td>
+          <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${currentRorwa>=0?'#2ecc71':'#e74c3c'}">${(currentRorwa>=0?'+':'')+currentRorwa.toFixed(2)}%</td>
+        </tr>
+        ${walRow('Trigger (' + (trigger>=0?'+':'') + trigger.toFixed(1) + '%)', walAtTrigger, '#e8a020')}
+        ${walRow('Target ('  + (target>=0?'+':'')  + target.toFixed(1)  + '%)', walAtTarget,  '#2ecc71')}
+      </tbody>
+    </table>
+    ${!hasOneOff ? '<div style="margin-top:12px;padding:10px 14px;background:var(--surf);border:1px solid var(--brd);border-radius:4px;font-family:\'IBM Plex Mono\',monospace;font-size:10px;color:var(--mut)">ℹ WAL affects only One-Off items. Add at least one One-Off item to see WAL sensitivity.</div>' : ''}
+  `;
+}
+
+// ══════════════════════════════════════════════
+// DELTA ANALYSIS
+// ══════════════════════════════════════════════
+function rorwaWithItemRate(itemId, rate) {
+  // RoRWA if item with itemId has input rate = rate, all others unchanged
+  return items.reduce((sum, it) => {
+    const r     = it.id === itemId ? rate : (it.r || 0);
+    const sign  = it.s === '+' ? 1 : -1;
+    const wal   = it.t === 'Recurring' ? 1 : cfg.wal;
+    const ann   = wal ? sign * (r / wal) : 0;
+    const rwa   = cfg.tr ? ann / (cfg.tr / 100) : 0;
+    const pat   = rwa * (1 - cfg.tax / 100);
+    return sum + pat;
+  }, 0);
+}
+
+function findRateForRorwa(itemId, targetRorwa) {
+  // Binary-search the input rate for a single item that makes RoRWA = targetRorwa
+  // Rate range: 0 .. maxr (or 0..100 as safety bound)
+  const lo0 = 0, hi0 = Math.max(cfg.maxr || 15, 50);
+  const rLo = rorwaWithItemRate(itemId, lo0);
+  const rHi = rorwaWithItemRate(itemId, hi0);
+
+  // Check if target is reachable in range
+  const inRange = (rLo <= targetRorwa && targetRorwa <= rHi)
+               || (rHi <= targetRorwa && targetRorwa <= rLo);
+  if (!inRange) return null;
+
+  let lo = lo0, hi = hi0;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    const r   = rorwaWithItemRate(itemId, mid);
+    if (Math.abs(r - targetRorwa) < 0.00005) return mid;
+    if ((rorwaWithItemRate(itemId, lo) - targetRorwa) * (r - targetRorwa) < 0) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function renderDelta() {
+  const div = document.getElementById('delta-table');
+  if (!div) return;
+
+  const curRorwa  = rorwaTotal();
+  const trigger   = cfg.trigger || 0;
+  const target    = cfg.target  || 0;
+
+  // Update header display
+  const hd = document.getElementById('delta-rorwa-display');
+  if (hd) {
+    hd.textContent = (curRorwa >= 0 ? '+' : '') + curRorwa.toFixed(2) + '%';
+    hd.style.color = curRorwa >= 0 ? '#2ecc71' : '#e74c3c';
+  }
+
+  if (!items.length) {
+    div.innerHTML = `<div style="text-align:center;padding:40px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:11px">NO ITEMS · Go to the Items section</div>`;
+    return;
+  }
+
+  // Build table rows
+  const rows = items.map(it => {
+    const curRate = it.r || 0;
+    const cv      = compute(it);
+
+    // Find rate that achieves trigger
+    const rateForTrigger = findRateForRorwa(it.id, trigger);
+    const rateForTarget  = findRateForRorwa(it.id, target);
+
+    const deltaTrigger = rateForTrigger !== null ? rateForTrigger - curRate : null;
+    const deltaTarget  = rateForTarget  !== null ? rateForTarget  - curRate : null;
+
+    function deltaCell(delta, rateNew, thresh) {
+      if (delta === null) return `<td class="r" style="color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 14px">—</td>
+        <td class="r" style="color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:10px 14px">—</td>`;
+      const dCol = delta >= 0 ? '#2ecc71' : '#e74c3c';
+      const rCol = rateNew >= 0 ? 'var(--txt)' : 'var(--red)';
+      return `<td style="text-align:right;padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${dCol}">
+          ${delta >= 0 ? '+' : ''}${delta.toFixed(2)}%
+        </td>
+        <td style="text-align:right;padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:${rCol}">
+          ${rateNew.toFixed(2)}%
+        </td>`;
+    }
+
+    // Direction hint
+    const sign = it.s === '+' ? 1 : -1;
+    const hint = sign > 0 ? '↑ increase' : '↑ reduce';
+
+    return `<tr style="border-bottom:1px solid var(--brd)">
+      <td style="padding:10px 14px;font-weight:700;font-size:13px;white-space:nowrap">${esc(it.d)}</td>
+      <td style="padding:10px 14px;"><span class="badge ${it.t==='Recurring'?'badge-r':'badge-o'}">${it.t}</span></td>
+      <td style="padding:10px 14px;text-align:center"><span class="sign-badge ${it.s==='+'?'sign-p':'sign-n'}">${it.s}</span></td>
+      <td style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px">${curRate.toFixed(2)}%</td>
+      ${deltaCell(deltaTrigger, rateForTrigger, trigger)}
+      ${deltaCell(deltaTarget,  rateForTarget,  target)}
+    </tr>`;
+  }).join('');
+
+  div.innerHTML = `
+    <div style="border:1px solid var(--brd);border-radius:4px;overflow-x:auto;overflow-y:hidden">
+    <table style="width:100%;border-collapse:collapse;min-width:600px">
+      <thead style="background:var(--nvy)">
+        <tr>
+          <th rowspan="2" style="padding:10px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">Item</th>
+          <th rowspan="2" style="padding:10px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">Type</th>
+          <th rowspan="2" style="padding:10px 14px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">Sign</th>
+          <th rowspan="2" style="padding:10px 14px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--brd)">Current Rate</th>
+          <th colspan="2" style="padding:8px 14px 4px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#e8a020;border-bottom:1px solid var(--brd);border-left:1px solid var(--brd2)">
+            Trigger ${(trigger>=0?'+':'')+trigger.toFixed(1)}%
+          </th>
+          <th colspan="2" style="padding:8px 14px 4px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#2ecc71;border-bottom:1px solid var(--brd);border-left:1px solid var(--brd2)">
+            Target ${(target>=0?'+':'')+target.toFixed(1)}%
+          </th>
+        </tr>
+        <tr style="background:var(--nvy)">
+          <th style="padding:4px 14px 10px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#e8a020;border-bottom:1px solid var(--brd);border-left:1px solid var(--brd2)">Δ Rate</th>
+          <th style="padding:4px 14px 10px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#e8a020;border-bottom:1px solid var(--brd)">New Rate</th>
+          <th style="padding:4px 14px 10px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#2ecc71;border-bottom:1px solid var(--brd);border-left:1px solid var(--brd2)">Δ Rate</th>
+          <th style="padding:4px 14px 10px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:#2ecc71;border-bottom:1px solid var(--brd)">New Rate</th>
+        </tr>
+      </thead>
+      <tbody style="background:var(--surf)">
+        ${rows}
+      </tbody>
+    </table>
+    </div>
+    <div style="margin-top:12px;padding:10px 14px;background:var(--surf);border:1px solid var(--brd);border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--mut);line-height:1.6">
+      <strong style="color:var(--txt)">How to read:</strong>
+      Δ Rate = change to apply to a single item's input rate (all others unchanged) so that RoRWA reaches the threshold. 
+      New Rate = resulting input rate for that item. — means threshold is not reachable within the current rate range.
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// HOME PAGE
+// ══════════════════════════════════════════════
+const HOME_CARDS = [
+  { id:'calcolo',     icon:'⊞', title:'Calculator',   desc:'Input rates · RoRWA' },
+  { id:'items',       icon:'≡', title:'Items',         desc:'Manage income/cost items' },
+  { id:'settings',    icon:'⚙', title:'Settings',      desc:'TR · Tax · WAL · Targets' },
+  { id:'waterfall',   icon:'▦', title:'Waterfall',     desc:'RoRWA waterfall charts' },
+  { id:'sensitivity', icon:'⟿', title:'Sensitivity',   desc:'WAL vs RoRWA thresholds' },
+  { id:'delta',       icon:'Δ', title:'Delta',         desc:'Rate delta per item' },
+  { id:'about',       icon:'◆', title:'Info',          desc:'Version · About' },
+];
+
+function renderHome() {
+  const grid = document.getElementById('home-nav-grid');
+  if (grid) {
+    grid.innerHTML = HOME_CARDS.map(card => `
+      <div class="home-card" onclick="goTo('${card.id}')">
+        <div class="home-card-icon">${card.icon}</div>
+        <div class="home-card-title">${card.title}</div>
+        <div class="home-card-label">${card.desc}</div>
+      </div>`).join('');
+  }
+  // Hide snap panel when navigating home
+  const panel = document.getElementById('snap-panel');
+  if (panel) panel.style.display = 'none';
+}
+
+function toggleSnapList() {
+  const panel = document.getElementById('snap-panel');
+  if (!panel) return;
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) renderSnapList();
+}
+
+function resetAll() {
+  if (!confirm('Reset ALL data?\n\nThis will delete:\n• All items and rates\n• All settings\n• All saved configurations\n\nThis cannot be undone.')) return;
+  try {
+    localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(SNAP_KEY);
+  } catch(e) {}
+  // Reset state to defaults
+  cfg = { tr: 80, tax: 39, cap: 12, wal: 2.40, maxr: 15, trigger: 0, target: 0 };
+  items = [];
+  nextId = 1;
+  walUnit = 'years';
+  DEFAULTS.forEach(x => items.push({ id: nextId++, d: x.d, t: x.t, s: x.s, r: x.r }));
+  applyAllSettings();
+  renderItems();
+  renderCalc();
+  renderHome();
+  notify('All data cleared', 'ok');
+}
+
+// ── SNAPSHOTS ──────────────────────────────────────────────────────────────
+function loadSnaps() {
+  try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function saveSnaps(snaps) {
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(snaps)); } catch(e) {}
+}
+
+function renderSnapList() {
+  const div   = document.getElementById('snap-list');
+  if (!div) return;
+  const snaps = loadSnaps();
+  // Sort by date desc (YYYYMM string sort works correctly)
+  snaps.sort((a, b) => b.date.localeCompare(a.date));
+
+  if (!snaps.length) {
+    div.innerHTML = `<div style="text-align:center;padding:28px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em">No saved configurations yet · click "Save Current" to create one</div>`;
+    return;
+  }
+
+  div.innerHTML = snaps.map((s, i) => {
+    const rorwaCol = (s.rorwa || 0) >= 0 ? '#2ecc71' : '#e74c3c';
+    const rorwaStr = ((s.rorwa || 0) >= 0 ? '+' : '') + (s.rorwa || 0).toFixed(2) + '%';
+    const dateDisp = s.date.length === 6
+      ? s.date.slice(0,4) + '/' + s.date.slice(4,6)
+      : s.date;
+    return `<div class="snap-card">
+      <span class="snap-date">${dateDisp}</span>
+      <div style="flex:1;min-width:0">
+        <div class="snap-name">${esc(s.name)}</div>
+        <div class="snap-meta">${s.items} items · WAL ${s.walYrs}y · TR ${s.tr}%</div>
+      </div>
+      <span class="snap-rorwa" style="color:${rorwaCol}">${rorwaStr}</span>
+      <div class="snap-actions">
+        <button class="btn-save" style="font-size:9px;padding:4px 10px" onclick="loadSnapshot(${i})">Load</button>
+        <button class="btn-del"  style="font-size:9px;padding:4px 10px" onclick="deleteSnapshot(${i})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openSnapModal() {
+  // Pre-fill date with current YYYYMM
+  const now = new Date();
+  const mm  = String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('snap-date-inp').value = `${now.getFullYear()}${mm}`;
+  document.getElementById('snap-name-inp').value = '';
+  document.getElementById('snap-modal').classList.add('open');
+  setTimeout(() => document.getElementById('snap-name-inp').focus(), 50);
+}
+
+function closeSnapModal() {
+  document.getElementById('snap-modal').classList.remove('open');
+}
+
+function saveSnapshot() {
+  const name = document.getElementById('snap-name-inp').value.trim();
+  const date = document.getElementById('snap-date-inp').value.trim();
+  if (!name) { document.getElementById('snap-name-inp').focus(); return; }
+  if (!/^\d{6}$/.test(date)) {
+    alert('Date must be in YYYYMM format (e.g. 202506)');
+    document.getElementById('snap-date-inp').focus(); return;
+  }
+
+  const snap = {
+    name,
+    date,
+    cfg:    JSON.parse(JSON.stringify(cfg)),
+    items:  items.length,
+    itemsData: JSON.parse(JSON.stringify(items)),
+    rorwa:  rorwaTotal(),
+    walYrs: cfg.wal.toFixed(2),
+    tr:     cfg.tr,
+    savedAt: Date.now(),
+  };
+
+  const snaps = loadSnaps();
+  snaps.push(snap);
+  saveSnaps(snaps);
+  closeSnapModal();
+  renderSnapList();
+  notify('Configuration saved', 'ok');
+}
+
+function loadSnapshot(idx) {
+  const snaps = loadSnaps();
+  snaps.sort((a, b) => b.date.localeCompare(a.date));
+  const s = snaps[idx];
+  if (!s) return;
+  if (!confirm(`Load "${s.name}"? This will replace your current settings and rates.`)) return;
+
+  // Restore cfg
+  Object.assign(cfg, s.cfg);
+  applyAllSettings();
+
+  // Restore items
+  if (s.itemsData && s.itemsData.length) {
+    items = JSON.parse(JSON.stringify(s.itemsData));
+    nextId = Math.max(0, ...items.map(x => x.id)) + 1;
+  }
+
+  renderItems();
+  renderCalc();
+  save();
+  notify(`Loaded: ${s.name}`, 'ok');
+  goTo('calcolo');
+}
+
+function deleteSnapshot(idx) {
+  const snaps = loadSnaps();
+  snaps.sort((a, b) => b.date.localeCompare(a.date));
+  const s = snaps[idx];
+  if (!s || !confirm(`Delete "${s.name}"?`)) return;
+  // Find original index in unsorted array
+  const orig = loadSnaps();
+  const origIdx = orig.findIndex(x => x.savedAt === s.savedAt);
+  if (origIdx >= 0) orig.splice(origIdx, 1);
+  saveSnaps(orig);
+  renderSnapList();
+  notify('Configuration deleted', 'ok');
+}
+
+// Close modal on overlay click
+document.getElementById('snap-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeSnapModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSnapModal(); });
+
+// ══════════════════════════════════════════════
+// EXPORT / IMPORT
+// ══════════════════════════════════════════════
+function doExport() {
+  const payload = {
+    settings: cfg,
+    items: items.map(x => ({ id: x.id, descrizione: x.d, tipo: x.t, sign: x.s, inputRate: x.r }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rorwa.json';
+  a.click();
+  notify('Data exported', 'ok');
+}
+
+function doImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.settings) Object.assign(cfg, data.settings);
+      if (data.items) {
+        items = data.items.map(x => ({
+          id: x.id || nextId++,
+          d:  x.d  || x.descrizione || '',
+          t:  x.t  || x.tipo        || 'Recurring',
+          s:  x.s  || x.sign        || '+',
+          r:  x.r  != null ? x.r    : (x.inputRate || 0),
+        }));
+        nextId = Math.max(0, ...items.map(x => x.id)) + 1;
+      }
+      applyAllSettings();
+      renderItems();
+      renderCalc();
+      renderRiep();
+      save();
+      notify('Import complete', 'ok');
+    } catch (err) {
+      notify('JSON file error', 'er');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function notify(msg, type) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.className = 'notif show ' + type;
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => { el.className = 'notif'; }, 2200);
+}
+
+// ══════════════════════════════════════════════
+// THEMES
+// ══════════════════════════════════════════════
+const THEMES = [
+  {
+    id: 'dark-gold',
+    name: 'Dark Gold',
+    desc: 'Classic IB · Default',
+    vars: {
+      '--bg':'#080d18', '--surf':'#0f1724', '--brd':'#1c2d45', '--brd2':'#243347',
+      '--acc':'#c8a84b', '--acc2':'#a07e2a', '--txt':'#dce3ef', '--mut':'#6b7a96',
+      '--grn':'#2ecc71', '--red':'#e74c3c', '--nvy':'#090e1a',
+    },
+    swatches: ['#080d18','#c8a84b','#2ecc71','#e74c3c'],
+  },
+  {
+    id: 'midnight-blue',
+    name: 'Midnight Blue',
+    desc: 'Trading Desk · Electric',
+    vars: {
+      '--bg':'#0a0f23', '--surf':'#111830', '--brd':'#1e2d55', '--brd2':'#263870',
+      '--acc':'#4a9eff', '--acc2':'#2176d2', '--txt':'#e8eeff', '--mut':'#6b83b8',
+      '--grn':'#00d4a0', '--red':'#ff4f6a', '--nvy':'#070c1c',
+    },
+    swatches: ['#0a0f23','#4a9eff','#00d4a0','#ff4f6a'],
+  },
+  {
+    id: 'slate-amber',
+    name: 'Slate & Amber',
+    desc: 'Warm · Professional',
+    vars: {
+      '--bg':'#13161f', '--surf':'#1a1f2e', '--brd':'#272d42', '--brd2':'#313856',
+      '--acc':'#f0a500', '--acc2':'#c07e00', '--txt':'#f0e6d0', '--mut':'#8a8a7a',
+      '--grn':'#4caf7d', '--red':'#e05c5c', '--nvy':'#0e1018',
+    },
+    swatches: ['#13161f','#f0a500','#4caf7d','#e05c5c'],
+  },
+  {
+    id: 'forest',
+    name: 'Forest',
+    desc: 'ESG · Sustainable Finance',
+    vars: {
+      '--bg':'#0d1f1a', '--surf':'#112920', '--brd':'#1a3d2e', '--brd2':'#214d38',
+      '--acc':'#00c896', '--acc2':'#009e76', '--txt':'#d4f0e8', '--mut':'#5a8a78',
+      '--grn':'#00e5a0', '--red':'#ff6b6b', '--nvy':'#081510',
+    },
+    swatches: ['#0d1f1a','#00c896','#00e5a0','#ff6b6b'],
+  },
+];
+
+let currentTheme = 'dark-gold';
+
+function applyTheme(id, save = true) {
+  const theme = THEMES.find(t => t.id === id);
+  if (!theme) return;
+  currentTheme = id;
+  const root = document.documentElement;
+  Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  // Update active state in grid
+  document.querySelectorAll('.theme-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.theme === id);
+  });
+  if (save) {
+    try { localStorage.setItem('rorwa_theme', id); } catch(e) {}
+  }
+}
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem('rorwa_theme');
+    if (saved && THEMES.find(t => t.id === saved)) applyTheme(saved, false);
+  } catch(e) {}
+}
+
+function renderThemeGrid() {
+  const grid = document.getElementById('theme-grid');
+  if (!grid) return;
+  grid.innerHTML = THEMES.map(t => `
+    <div class="theme-card ${t.id === currentTheme ? 'active' : ''}"
+         data-theme="${t.id}" onclick="applyTheme('${t.id}')">
+      <div class="theme-swatches">
+        ${t.swatches.map(s => `<div class="theme-swatch" style="background:${s}"></div>`).join('')}
+      </div>
+      <div class="theme-name">${t.name}</div>
+      <div class="theme-desc">${t.desc}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════
+(function boot() {
+  loadTheme(); // apply saved theme first (before render)
+  const restored = loadSaved();
+  if (!restored) {
+    DEFAULTS.forEach(x => items.push({ id: nextId++, d: x.d, t: x.t, s: x.s, r: x.r }));
+  }
+  applyAllSettings();
+  renderItems();
+  renderCalc();
+  renderHome();
+  goTo('home');
+  // re-render waterfall on resize
+  window.addEventListener('resize', () => {
+    if (currentPage === 'waterfall')   renderWaterfall();
+    if (currentPage === 'sensitivity') renderSensitivity();
+    if (currentPage === 'delta')       renderDelta();
+  });
+})();
+</script>
+</body>
+</html>
